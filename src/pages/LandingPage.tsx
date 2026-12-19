@@ -610,15 +610,48 @@ const CSS = `
 }
 
 .lp.lp-night{
-  --bg:#0B172B;
-  --surface:#132544;
-  --surface-alt:#182C4F;
-  --surface-kid:#122E49;
-  --text:#F8FAFC;
-  --text-muted:#B8CBE6;
-  --border:#F4B63F;
-  --shadow:#040A16;
+  --bg:#091426;
+  --surface:#11223E;
+  --surface-alt:#152A4A;
+  --surface-kid:#102944;
+  --text:#F3F7FD;
+  --text-muted:#AEC3DF;
+  --border:#2A446E;
+  --shadow:#030812;
 }
+/* Refined sleek Night Mode borders & soft ambient shadows (no garish yellow outlines!) */
+.lp-night .lp-nav,
+.lp-night .lp-hero-copy,
+.lp-night .lp-stage-pill,
+.lp-night .lp-mob-meter,
+.lp-night .lp-bridge-pill,
+.lp-night .lp-dec-tab,
+.lp-night .lp-dec-stage,
+.lp-night .lp-dec-visual,
+.lp-night .lp-dec-emblem-box,
+.lp-night .lp-flow li,
+.lp-night .lp-who-col,
+.lp-night .lp-mini-card,
+.lp-night .lp-sand-item,
+.lp-night .lp-final{
+  border-width:1.5px;
+  border-color:var(--border);
+  box-shadow:0 10px 28px rgba(2,8,22,.52), inset 0 1px 0 rgba(164,198,255,.10);
+}
+.lp-night .lp-btn{border-width:1.5px;border-color:#263E66;box-shadow:0 6px 18px rgba(2,8,22,.45)}
+.lp-night .lp-btn:hover{box-shadow:0 9px 24px rgba(2,8,22,.6)}
+.lp-night .lp-theme-btn{border-width:1.5px;border-color:#2E4A78;background:#162B4E;box-shadow:0 4px 12px rgba(2,8,22,.4)}
+.lp-night .lp-dec-tab.active{border-color:rgba(255,255,255,.28)}
+.lp-night .lp-dec-scenario{border-width:1.5px;border-color:#32507D}
+.lp-night .lp-dec-track,
+.lp-night .lp-mini-track,
+.lp-night .lp-mob-bar{border-width:1.5px;border-color:#2C4670}
+.lp-night .lp-flow b{border-width:2px;border-color:#13294B;box-shadow:0 4px 14px rgba(2,8,22,.45)}
+.lp-night .lp-who-chip{border-width:1.5px;border-color:#355585;box-shadow:none}
+.lp-night .lp-chip-gold{border-color:#13294B}
+.lp-night .lp-who-col li::before{border-width:2px;border-color:#0B172B}
+.lp.lp-night .lp-logo,
+.lp.lp-night .lp-links a{color:#F3F7FD !important}
 
 .lp, .lp *{font-family:'IBM Plex Sans Arabic',system-ui,sans-serif !important}
 .lp h1,.lp h2,.lp h3,.lp .lp-logo,.lp b,.lp .lp-stage-pill strong,.lp .lp-mob-top strong,.lp .lp-dec-meter-head strong{
@@ -668,6 +701,7 @@ const CSS = `
 .lp-btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--shadow)}
 .lp-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--shadow)}
 .lp-btn:focus-visible,.lp a:focus-visible,.lp-theme-btn:focus-visible{outline:3px solid var(--palm);outline-offset:3px}
+.lp-btn:focus:not(:focus-visible),.lp-theme-btn:focus:not(:focus-visible),.lp-dec-tab:focus:not(:focus-visible),.lp a:focus:not(:focus-visible){outline:none}
 .lp-btn-sm{padding:8px 18px;font-size:15px;box-shadow:3px 3px 0 var(--shadow)}
 .lp-btn-ghost{background:var(--surface);color:var(--text)}
 .lp-btn-light{background:#fff;color:#13294B;border-color:#13294B}
@@ -694,7 +728,7 @@ const CSS = `
   border:2px solid #13294B;border-radius:99px;
   padding:4px 13px;font-size:13px;font-weight:700;
 }
-.lp-night .lp-hero-kicker{background:#1D355C;color:#FFD86B;border-color:#F4B63F}
+.lp-night .lp-hero-kicker{background:#183056;color:#D4E6FF;border:1.5px solid #355482}
 .lp-hero-copy h1{font-size:clamp(34px,4vw,52px);line-height:1.18;margin:0 0 12px;color:var(--text)}
 .lp-hero-copy p{font-size:clamp(15px,1.2vw,16.5px);line-height:1.78;margin:0 0 20px;font-weight:500;color:var(--text-muted)}
 .lp-cta-row{display:flex;flex-wrap:wrap;gap:12px}
@@ -719,9 +753,9 @@ const CSS = `
   position:absolute;bottom:18px;left:18px;z-index:20;
   display:inline-flex;align-items:center;gap:7px;
   background:#13294B;color:#FFFDF7;
-  border:2.5px solid #F4B63F;border-radius:99px;
+  border:2px solid #2F4E7D;border-radius:99px;
   padding:6px 14px;font-size:12px;font-weight:700;
-  box-shadow:3px 3px 0 rgba(4,10,22,.45);pointer-events:none;
+  box-shadow:0 6px 18px rgba(4,10,22,.38);pointer-events:none;
   transition:opacity .25s;
 }
 
@@ -729,9 +763,9 @@ const CSS = `
   position:absolute;bottom:22px;left:50%;transform:translateX(-50%);z-index:20;
   display:flex;align-items:center;gap:10px;
   background:#13294B;color:#FFFDF7;
-  padding:10px 22px;border-radius:99px;border:2.5px solid #F4B63F;
+  padding:10px 22px;border-radius:99px;border:2px solid #2F4E7D;
   font-size:14px;font-weight:700;pointer-events:none;
-  box-shadow:0 8px 24px rgba(4,10,22,.35);
+  box-shadow:0 8px 24px rgba(4,10,22,.38);
   transition:opacity .25s;
 }
 .lp-scroll-arrow{
@@ -753,8 +787,8 @@ const CSS = `
   animation:lpRainFall linear infinite;
 }
 .lp-drop-coin{
-  background:#F4B63F;color:#13294B;border:2px solid #13294B;
-  font-size:13px;box-shadow:0 4px 12px rgba(244,182,63,.55);
+  background:#FFD859;color:#13294B;border:2px solid #13294B;
+  font-size:13px;box-shadow:0 4px 14px rgba(255,216,89,.75);
 }
 .lp-drop-leaf{
   background:#36B37E;color:#FFFDF7;border:2px solid #13294B;
@@ -876,7 +910,7 @@ const CSS = `
   background:var(--sky);color:#13294B;border:2px solid #13294B;
   border-radius:99px;padding:4px 12px;font-size:12px;font-weight:700;white-space:nowrap;flex-shrink:0;
 }
-.lp-night .lp-step-tag{background:#1D355C;color:#DCE8FF;border-color:#F4B63F}
+.lp-night .lp-step-tag{background:#183056;color:#CFE4FF;border:1.5px solid #355482}
 .lp-flow h3{font-size:27px;margin:0 0 10px;line-height:1.25;color:var(--text)}
 .lp-flow p{font-size:16px;line-height:1.8;margin:0;color:var(--text-muted);font-weight:500}
 
@@ -911,7 +945,7 @@ const CSS = `
 .lp-mini-val{color:var(--palm);font-weight:700;font-size:14px}
 .lp-night .lp-mini-val{color:#6EE7B7}
 .lp-mini-tag{background:var(--sky);color:#13294B;border:2px solid #13294B;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap;flex-shrink:0}
-.lp-night .lp-mini-tag{background:#1D355C;color:#FFD86B;border-color:#F4B63F}
+.lp-night .lp-mini-tag{background:#183056;color:#CFE4FF;border:1.5px solid #355482}
 .lp-mini-track{height:14px;background:var(--sand);border:2px solid var(--border);border-radius:99px;overflow:hidden;margin-bottom:12px}
 .lp-night .lp-mini-track{background:#091426}
 .lp-mini-track i{display:block;height:100%;background:linear-gradient(90deg,#2E7D5B,#F4B63F);border-radius:99px}
@@ -987,8 +1021,8 @@ const CSS = `
   .lp-mob-bar i{display:block;height:100%;background:linear-gradient(90deg,#2E7D5B,#F4B63F)}
   .lp-curtain-svg{height:150px}
 
-  .lp-sec{padding:52px 16px 56px;scroll-margin-top:96px}
-  .lp-decisions{padding-top:44px}
+  .lp-sec{padding:54px 16px 56px;scroll-margin-top:98px}
+  .lp-decisions{padding-top:48px}
   .lp-dec-tabs{grid-template-columns:repeat(2,1fr);gap:10px}
   .lp-dec-stage{grid-template-columns:1fr;padding:20px}
   .lp-flow,.lp-who,.lp-sandbox-strip{grid-template-columns:1fr}

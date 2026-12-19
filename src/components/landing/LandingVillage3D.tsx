@@ -20,50 +20,83 @@ export const LANDING_MILESTONES: LandingMilestone[] = [
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 
-function springPop(t: number): number {
-  const x = clamp(t);
-  if (x <= 0) return 0;
-  if (x >= 1) return 1;
-  const c4 = (2 * Math.PI) / 3.4;
-  return Math.pow(2, -9 * x) * Math.sin((x * 5.2 - 0.55) * c4) + 1;
-}
-
 function easeOutCubic(t: number): number {
   const x = clamp(t);
   return 1 - Math.pow(1 - x, 3);
 }
 
-function applyGrow(
+function easeOutBackSoft(t: number): number {
+  const x = clamp(t);
+  const c1 = 1.15;
+  const c3 = c1 + 1;
+  return 1 + c3 * Math.pow(x - 1, 3) + c1 * Math.pow(x - 1, 2);
+}
+
+/**
+ * Grounded architectural unfold:
+ * Keeps the object's base 100% locked to its ground terrace (`baseY`) so NOTHING ever floats!
+ * Horizontally unfolds smoothly while rising cleanly upward from its stone foundation.
+ */
+function applyGroundedUnfold(
   obj: THREE.Object3D | undefined,
   p: number,
   p0: number,
   p1: number,
   baseY: number,
-  sinkY = 0.65,
 ) {
   if (!obj) return;
   const raw = clamp((p - p0) / Math.max(0.001, p1 - p0));
   if (raw <= 0.001) {
     obj.visible = false;
     obj.scale.setScalar(0.0001);
+    obj.position.y = baseY;
     return;
   }
   obj.visible = true;
-  const s = springPop(raw);
-  const lift = easeOutCubic(raw);
-  obj.scale.set(s, s, s);
-  obj.position.y = baseY - (1 - lift) * sinkY;
+  const xz = 0.25 + 0.75 * easeOutCubic(raw);
+  const sy = Math.max(0.02, easeOutBackSoft(raw));
+  obj.scale.set(xz, sy, xz);
+  obj.position.y = baseY;
 }
 
-function applyTier1Morph(
+/** Smooth organic botanical sprout/tree grow locked firmly to ground */
+function applyBotanicalGrow(
+  obj: THREE.Object3D | undefined,
+  p: number,
+  p0: number,
+  p1: number,
+  baseY: number,
+) {
+  if (!obj) return;
+  const raw = clamp((p - p0) / Math.max(0.001, p1 - p0));
+  if (raw <= 0.001) {
+    obj.visible = false;
+    obj.scale.setScalar(0.0001);
+    obj.position.y = baseY;
+    return;
+  }
+  obj.visible = true;
+  const s = easeOutBackSoft(raw);
+  obj.scale.set(easeOutCubic(raw), Math.max(0.01, s), easeOutCubic(raw));
+  obj.position.y = baseY;
+}
+
+/**
+ * Clean non-overlapping starter cottage lifecycle:
+ * Unfolds smoothly from its grounded stone base, then cleanly retracts into the foundation
+ * right BEFORE Tier 2 rises — zero mesh overlap or z-fighting!
+ */
+function applyStarterCottage(
   obj: THREE.Object3D | undefined,
   p: number,
   in0: number,
   in1: number,
   out0: number,
   out1: number,
+  baseY: number,
 ) {
   if (!obj) return;
+  obj.position.y = baseY;
   if (p <= in0 || p >= out1) {
     obj.visible = false;
     obj.scale.setScalar(0.0001);
@@ -71,15 +104,23 @@ function applyTier1Morph(
   }
   obj.visible = true;
   if (p < out0) {
-    const s = springPop(clamp((p - in0) / (in1 - in0)));
-    obj.scale.set(s, s, s);
+    const raw = clamp((p - in0) / Math.max(0.001, in1 - in0));
+    const xz = 0.25 + 0.75 * easeOutCubic(raw);
+    const sy = Math.max(0.02, easeOutBackSoft(raw));
+    obj.scale.set(xz, sy, xz);
   } else {
-    const shrink = 1 - easeOutCubic(clamp((p - out0) / (out1 - out0)));
-    obj.scale.set(1 + (1 - shrink) * 0.14, Math.max(0.001, shrink), 1 + (1 - shrink) * 0.14);
+    const k = clamp((p - out0) / Math.max(0.001, out1 - out0));
+    const shrink = 1 - easeOutCubic(k);
+    obj.scale.set(0.35 + 0.65 * shrink, Math.max(0.01, shrink), 0.35 + 0.65 * shrink);
   }
 }
 
-/** Draw crisp live Arabic Savings Billboard onto the 1024x664 HTML5 CanvasTexture (supports Day & Night!) */
+/** Meandering river centerline matching Blender `river_center_y(x)` -> Three.js Z = -Y_blender */
+function riverCenterZ(x: number): number {
+  return 6.8 + 0.14 * x + 1.1 * Math.sin(x * 0.13 + 0.45);
+}
+
+/** Draw crisp live Arabic Savings Billboard onto the 1024x664 HTML5 CanvasTexture (supports refined Day & Night!) */
 function drawBillboardCanvas(
   ctx: CanvasRenderingContext2D,
   w: number,
@@ -96,8 +137,8 @@ function drawBillboardCanvas(
 
   const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
   if (isNight) {
-    bgGrad.addColorStop(0, '#10213D');
-    bgGrad.addColorStop(1, '#091529');
+    bgGrad.addColorStop(0, '#0F203C');
+    bgGrad.addColorStop(1, '#081428');
   } else {
     bgGrad.addColorStop(0, '#FFFDF7');
     bgGrad.addColorStop(1, '#F8EED8');
@@ -106,12 +147,12 @@ function drawBillboardCanvas(
   ctx.fillRect(0, 0, w, h);
 
   // Header strip
-  ctx.fillStyle = isNight ? '#071021' : '#13294B';
+  ctx.fillStyle = isNight ? '#071122' : '#13294B';
   ctx.fillRect(0, 0, w, 124);
 
-  // Golden accent bar
-  ctx.fillStyle = '#F4B63F';
-  ctx.fillRect(0, 124, w, 10);
+  // Subtle accent bar
+  ctx.fillStyle = isNight ? '#355A8E' : '#F4B63F';
+  ctx.fillRect(0, 124, w, 8);
 
   ctx.direction = 'rtl';
   ctx.textBaseline = 'middle';
@@ -145,10 +186,10 @@ function drawBillboardCanvas(
   const barR = 24;
 
   roundRect(barX, barY, barW, barH, barR);
-  ctx.fillStyle = isNight ? '#193055' : '#EFE0BE';
+  ctx.fillStyle = isNight ? '#162A4C' : '#EFE0BE';
   ctx.fill();
-  ctx.lineWidth = 6;
-  ctx.strokeStyle = isNight ? '#F4B63F' : '#13294B';
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = isNight ? '#335280' : '#13294B';
   ctx.stroke();
 
   const fillW = Math.max(0, (barW - 12) * clamp(p));
@@ -167,7 +208,7 @@ function drawBillboardCanvas(
   ctx.textAlign = 'left';
   ctx.fillText(`${Math.round(clamp(p) * 100)}٪`, barX + 6, barY + barH + 34);
 
-  ctx.fillStyle = isNight ? '#F1F5F9' : '#13294B';
+  ctx.fillStyle = isNight ? '#E8F0FC' : '#13294B';
   ctx.textAlign = 'right';
   ctx.fillText(current.caption, w - 48, barY + barH + 34);
 
@@ -186,14 +227,14 @@ function drawBillboardCanvas(
 
     roundRect(px, pillY, pillW, pillH, 24);
     if (isNight) {
-      ctx.fillStyle = isCurrent ? '#1D3E6E' : reached ? '#13373A' : '#13223B';
-      ctx.strokeStyle = isCurrent ? '#F4B63F' : reached ? '#36B37E' : '#2E466E';
+      ctx.fillStyle = isCurrent ? '#1B3A69' : reached ? '#12343A' : '#101F38';
+      ctx.strokeStyle = isCurrent ? '#6CA6F0' : reached ? '#2F8F6B' : '#243C61';
     } else {
       ctx.fillStyle = isCurrent ? '#CDEBF5' : reached ? '#E5F5EC' : '#F3ECD9';
       ctx.strokeStyle = isCurrent ? '#13294B' : reached ? '#2E7D5B' : '#B9AE96';
     }
     ctx.fill();
-    ctx.lineWidth = isCurrent ? 7 : 4;
+    ctx.lineWidth = isCurrent ? 5 : 3;
     ctx.stroke();
 
     const cx = px + pillW / 2;
@@ -202,8 +243,8 @@ function drawBillboardCanvas(
     ctx.arc(cx, cy, 34, 0, Math.PI * 2);
     ctx.fillStyle = reached ? (isCurrent ? '#F4B63F' : '#2E7D5B') : isNight ? '#0B172B' : '#FFFDF7';
     ctx.fill();
-    ctx.lineWidth = 5;
-    ctx.strokeStyle = isNight ? '#F4B63F' : '#13294B';
+    ctx.lineWidth = 4;
+    ctx.strokeStyle = isNight ? '#355585' : '#13294B';
     ctx.stroke();
 
     ctx.font = '700 32px "IBM Plex Sans Arabic", sans-serif';
@@ -221,10 +262,10 @@ function drawBillboardCanvas(
   });
 
   roundRect(48, 560, w - 96, 68, 18);
-  ctx.fillStyle = isNight ? '#F4B63F' : '#13294B';
+  ctx.fillStyle = isNight ? '#1B3763' : '#13294B';
   ctx.fill();
   ctx.font = '700 28px "IBM Plex Sans Arabic", sans-serif';
-  ctx.fillStyle = isNight ? '#13294B' : '#FFFDF7';
+  ctx.fillStyle = '#FFFDF7';
   ctx.textAlign = 'center';
   ctx.fillText(
     p < 0.92 ? '↓ مرّر للأسفل وشاهد القرية تنمو وتتحوّل لمملكة ↓' : '★ اكتملت مملكة نماء — ابدأ تجربتك الآن ★',
@@ -252,29 +293,29 @@ function StorybookSky({
       uBotColor: { value: new THREE.Color('#FDE2C8') },
       uSunDir: { value: new THREE.Vector3(0.0, 0.25, -1.0).normalize() },
       uSunColor: { value: new THREE.Color('#FFD97D') },
-      uSunIntensity: { value: 0.65 },
+      uSunIntensity: { value: 0.72 },
     }),
     [],
   );
 
-  const dawnTop = useMemo(() => new THREE.Color('#647EA8'), []);
-  const dawnMid = useMemo(() => new THREE.Color('#F3B496'), []);
-  const dawnBot = useMemo(() => new THREE.Color('#FDE2C8'), []);
+  const dawnTop = useMemo(() => new THREE.Color('#5D7BA8'), []);
+  const dawnMid = useMemo(() => new THREE.Color('#F4B99B'), []);
+  const dawnBot = useMemo(() => new THREE.Color('#FDE5CC'), []);
 
-  const mornTop = useMemo(() => new THREE.Color('#4EA6DC'), []);
-  const mornMid = useMemo(() => new THREE.Color('#9AD9F0'), []);
-  const mornBot = useMemo(() => new THREE.Color('#FCEBCE'), []);
+  const mornTop = useMemo(() => new THREE.Color('#479FD9'), []);
+  const mornMid = useMemo(() => new THREE.Color('#97D7F0'), []);
+  const mornBot = useMemo(() => new THREE.Color('#FCECD2'), []);
 
-  const noonTop = useMemo(() => new THREE.Color('#3490D2'), []);
-  const noonMid = useMemo(() => new THREE.Color('#8FD0EA'), []);
-  const noonBot = useMemo(() => new THREE.Color('#E2F6FC'), []);
+  const noonTop = useMemo(() => new THREE.Color('#2F8CD0'), []);
+  const noonMid = useMemo(() => new THREE.Color('#8CD0EB'), []);
+  const noonBot = useMemo(() => new THREE.Color('#E3F6FC'), []);
 
-  const nightTop = useMemo(() => new THREE.Color('#050B18'), []);
-  const nightMid = useMemo(() => new THREE.Color('#102042'), []);
-  const nightBot = useMemo(() => new THREE.Color('#223764'), []);
+  const nightTop = useMemo(() => new THREE.Color('#040915'), []);
+  const nightMid = useMemo(() => new THREE.Color('#0D1D3B'), []);
+  const nightBot = useMemo(() => new THREE.Color('#1B315A'), []);
 
-  const sunColDay = useMemo(() => new THREE.Color('#FFD97D'), []);
-  const moonColNight = useMemo(() => new THREE.Color('#AFCBFF'), []);
+  const sunColDay = useMemo(() => new THREE.Color('#FFDB82'), []);
+  const moonColNight = useMemo(() => new THREE.Color('#A8C9FF'), []);
 
   const tmpTop = useMemo(() => new THREE.Color(), []);
   const tmpMid = useMemo(() => new THREE.Color(), []);
@@ -298,7 +339,6 @@ function StorybookSky({
       tmpBot.lerpColors(mornBot, noonBot, k);
     }
 
-    // Blend smoothly toward rich starry midnight sky when Night Mode is active
     tmpTop.lerp(nightTop, nf);
     tmpMid.lerp(nightMid, nf);
     tmpBot.lerp(nightBot, nf);
@@ -307,20 +347,20 @@ function StorybookSky({
     mat.uniforms.uMidColor.value.copy(tmpMid);
     mat.uniforms.uBotColor.value.copy(tmpBot);
 
-    const celX = THREE.MathUtils.lerp(-1.2, 3.5, p);
-    const celY = THREE.MathUtils.lerp(2.2, 7.8, easeOutCubic(p));
-    mat.uniforms.uSunDir.value.set(celX, celY, -14.8).normalize();
+    const celX = THREE.MathUtils.lerp(-1.6, 2.2, p);
+    const celY = THREE.MathUtils.lerp(4.6, 9.5, easeOutCubic(p));
+    mat.uniforms.uSunDir.value.set(celX, celY, -21.0).normalize();
     mat.uniforms.uSunColor.value.lerpColors(sunColDay, moonColNight, nf);
     mat.uniforms.uSunIntensity.value = THREE.MathUtils.lerp(
-      THREE.MathUtils.lerp(0.85, 0.55, p),
-      0.55,
+      THREE.MathUtils.lerp(0.9, 0.58, p),
+      0.52,
       nf,
     );
   });
 
   return (
     <mesh scale={[-1, 1, 1]} frustumCulled={false}>
-      <sphereGeometry args={[75, 32, 20]} />
+      <sphereGeometry args={[120, 32, 20]} />
       <shaderMaterial
         ref={matRef}
         side={THREE.BackSide}
@@ -358,9 +398,88 @@ function StorybookSky({
   );
 }
 
+/** Soft Painterly Additive Radial Glow Halo right behind the Sculpted 3D Sun & Crescent Moon! */
+function CelestialGlowHalo({
+  progressRef,
+  nightFactorRef,
+}: {
+  progressRef: React.MutableRefObject<number>;
+  nightFactorRef: React.MutableRefObject<number>;
+}) {
+  const meshRef = useRef<THREE.Mesh>(null);
+  const matRef = useRef<THREE.ShaderMaterial>(null);
+
+  const uniforms = useMemo(
+    () => ({
+      uColor: { value: new THREE.Color('#FFD466') },
+      uOpacity: { value: 0.65 },
+    }),
+    [],
+  );
+  const cSun = useMemo(() => new THREE.Color('#FFD25A'), []);
+  const cMoon = useMemo(() => new THREE.Color('#8FB8FF'), []);
+
+  useFrame(({ clock }) => {
+    const mesh = meshRef.current;
+    const mat = matRef.current;
+    if (!mesh || !mat) return;
+    const p = clamp(progressRef.current);
+    const nf = clamp(nightFactorRef.current);
+    const t = clock.getElapsedTime();
+
+    const sunX = THREE.MathUtils.lerp(-1.6, 2.2, p);
+    const sunY = THREE.MathUtils.lerp(4.6, 9.5, easeOutCubic(p));
+    const moonX = THREE.MathUtils.lerp(2.0, 6.2, p);
+    const moonY = THREE.MathUtils.lerp(4.8, 9.6, easeOutCubic(p));
+
+    mesh.position.set(
+      THREE.MathUtils.lerp(sunX, moonX, nf),
+      THREE.MathUtils.lerp(sunY, moonY, nf),
+      -21.9,
+    );
+    const pulse = 1 + Math.sin(t * 2.0) * 0.04;
+    const sc = THREE.MathUtils.lerp(11.5, 8.8, nf) * pulse;
+    mesh.scale.set(sc, sc, 1);
+
+    mat.uniforms.uColor.value.lerpColors(cSun, cMoon, nf);
+    mat.uniforms.uOpacity.value = THREE.MathUtils.lerp(0.68, 0.48, nf);
+  });
+
+  return (
+    <mesh ref={meshRef} frustumCulled={false}>
+      <planeGeometry args={[1, 1]} />
+      <shaderMaterial
+        ref={matRef}
+        transparent
+        depthWrite={false}
+        fog={false}
+        blending={THREE.AdditiveBlending}
+        uniforms={uniforms}
+        vertexShader={`
+          varying vec2 vUv;
+          void main() {
+            vUv = uv;
+            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+          }
+        `}
+        fragmentShader={`
+          uniform vec3 uColor;
+          uniform float uOpacity;
+          varying vec2 vUv;
+          void main() {
+            float d = length(vUv - vec2(0.5)) * 2.0;
+            float glow = pow(max(0.0, 1.0 - d), 2.35);
+            gl_FragColor = vec4(uColor, glow * uOpacity);
+          }
+        `}
+      />
+    </mesh>
+  );
+}
+
 /** Twinkling 3D Starfield + Shooting Stars (fog={false} so they shine crisply in Night Mode!) */
 function NightStarsAndMeteors({ nightFactorRef }: { nightFactorRef: React.MutableRefObject<number> }) {
-  const starCount = 320;
+  const starCount = 360;
   const starRef = useRef<THREE.InstancedMesh>(null);
   const meteorRef = useRef<THREE.Mesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
@@ -368,17 +487,20 @@ function NightStarsAndMeteors({ nightFactorRef }: { nightFactorRef: React.Mutabl
   const stars = useMemo(
     () =>
       Array.from({ length: starCount }, (_, i) => {
-        // Spread evenly across the visible upper sky arc facing camera (-Z)
-        const azimuth = (((i * 137.508) % 140) - 70) * (Math.PI / 180);
-        const elev = (6 + ((i * 31.7) % 44)) * (Math.PI / 180);
-        const r = 42 + (i % 7) * 2.5;
+        const hash = (n: number) => {
+          const x = Math.sin(n * 12.9898 + 78.233) * 43758.5453;
+          return x - Math.floor(x);
+        };
+        const azimuth = (hash(i + 1) * 124 - 62) * (Math.PI / 180);
+        const elev = (4.5 + hash(i * 3.17 + 41.3) * 27) * (Math.PI / 180);
+        const r = 60 + hash(i * 7.13 + 9.7) * 22;
         return {
           x: Math.sin(azimuth) * Math.cos(elev) * r,
-          y: 3.5 + Math.sin(elev) * r * 0.78,
-          z: -Math.cos(azimuth) * Math.cos(elev) * r - 4,
-          size: 0.14 + ((i * 17) % 10) * 0.032,
-          phase: i * 1.37,
-          speed: 1.5 + (i % 6) * 0.45,
+          y: 5.2 + Math.sin(elev) * r * 0.58,
+          z: -Math.cos(azimuth) * Math.cos(elev) * r - 6,
+          size: 0.16 + hash(i * 5.29 + 19.1) * 0.34,
+          phase: hash(i * 2.71 + 3.4) * Math.PI * 2,
+          speed: 1.4 + hash(i * 4.11 + 8.2) * 2.4,
         };
       }),
     [],
@@ -412,12 +534,12 @@ function NightStarsAndMeteors({ nightFactorRef }: { nightFactorRef: React.Mutabl
       if (active) {
         const k = cycle / 1.1;
         meteorRef.current.position.set(
-          THREE.MathUtils.lerp(18, -14, k),
-          THREE.MathUtils.lerp(15, 8.5, k),
-          -24,
+          THREE.MathUtils.lerp(24, -18, k),
+          THREE.MathUtils.lerp(21, 12.5, k),
+          -34,
         );
         const fade = Math.sin(k * Math.PI) * nf;
-        meteorRef.current.scale.set(2.4 * fade, 0.11 * fade, 0.11 * fade);
+        meteorRef.current.scale.set(3.2 * fade, 0.13 * fade, 0.13 * fade);
       }
     }
   });
@@ -456,10 +578,10 @@ function AmbientMagicParticles({
   const seeds = useMemo(
     () =>
       Array.from({ length: count }, (_, i) => ({
-        x: ((i * 73.13) % 18) - 9,
-        z: ((i * 41.7) % 10) - 4.5,
-        yBase: 0.7 + ((i * 19.3) % 4.4),
-        speed: 0.32 + ((i * 11.7) % 0.55),
+        x: ((i * 73.13) % 24) - 12,
+        z: ((i * 41.7) % 14) - 8.5,
+        yBase: 1.1 + ((i * 19.3) % 4.8),
+        speed: 0.30 + ((i * 11.7) % 0.50),
         phase: (i * 2.17) % (Math.PI * 2),
         size: 0.08 + ((i * 5.3) % 0.09),
       })),
@@ -477,19 +599,19 @@ function AmbientMagicParticles({
     if (matRef.current) {
       matRef.current.color.lerpColors(cDay, cNight, nf);
       matRef.current.emissive.lerpColors(eDay, eNight, nf);
-      matRef.current.emissiveIntensity = THREE.MathUtils.lerp(1.6, 3.6, nf);
+      matRef.current.emissiveIntensity = THREE.MathUtils.lerp(1.5, 3.4, nf);
     }
 
     for (let i = 0; i < count; i++) {
       const s = seeds[i];
       const cycle = ((t * s.speed + s.phase) % 5.5) / 5.5;
-      const y = s.yBase + (nf > 0.5 ? Math.sin(t * 1.6 + s.phase) * 0.75 : cycle * 4.0);
+      const y = s.yBase + (nf > 0.5 ? Math.sin(t * 1.6 + s.phase) * 0.75 : cycle * 3.8);
       const fade = (nf > 0.5 ? 0.55 + 0.45 * Math.sin(t * 3.1 + s.phase) : Math.sin(cycle * Math.PI)) * activeFactor;
-      const sc = Math.max(0.0001, s.size * fade * (0.65 + 0.5 * p + nf * 0.55));
+      const sc = Math.max(0.0001, s.size * fade * (0.65 + 0.45 * p + nf * 0.55));
       dummy.position.set(
-        s.x + Math.sin(t * (0.8 + nf * 0.4) + s.phase) * (0.35 + nf * 0.35),
+        s.x + Math.sin(t * (0.8 + nf * 0.4) + s.phase) * (0.38 + nf * 0.35),
         y,
-        s.z + Math.cos(t * 0.7 + s.phase) * 0.3,
+        s.z + Math.cos(t * 0.7 + s.phase) * 0.35,
       );
       dummy.rotation.set(t * 0.8 + s.phase, t * 1.4, 0);
       dummy.scale.setScalar(sc);
@@ -506,7 +628,7 @@ function AmbientMagicParticles({
         ref={matRef}
         color="#FFD86B"
         emissive="#FFB72B"
-        emissiveIntensity={1.8}
+        emissiveIntensity={1.6}
         roughness={0.2}
         metalness={0.4}
         fog={false}
@@ -516,17 +638,17 @@ function AmbientMagicParticles({
   );
 }
 
-/** Cozy rising cartoon chimney smoke puffs from the village cottages! */
+/** Cozy rising cartoon chimney smoke puffs aligned with our 4 spacious valley homes! */
 function ChimneySmoke({ progressRef }: { progressRef: React.MutableRefObject<number> }) {
-  const count = 15;
+  const count = 16;
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
-  // Chimney world coordinates matching HousePlot 1, 2, 3 (Blender X,Y,Z -> Three X,Z,-Y)
   const origins = useMemo(
     () => [
-      new THREE.Vector3(-1.8, 2.35, 0.1),
-      new THREE.Vector3(2.8, 2.7, 0.5),
-      new THREE.Vector3(4.9, 2.65, 2.3),
+      new THREE.Vector3(-4.95, 3.25, 1.85),
+      new THREE.Vector3(5.6, 3.30, 1.75),
+      new THREE.Vector3(10.55, 3.88, -1.05),
+      new THREE.Vector3(-10.0, 3.78, -0.82),
     ],
     [],
   );
@@ -535,7 +657,7 @@ function ChimneySmoke({ progressRef }: { progressRef: React.MutableRefObject<num
     const inst = meshRef.current;
     if (!inst) return;
     const p = clamp(progressRef.current);
-    const active = clamp((p - 0.38) / 0.14);
+    const active = clamp((p - 0.40) / 0.14);
     inst.visible = active > 0.01;
     if (!inst.visible) return;
     const t = clock.getElapsedTime();
@@ -543,10 +665,10 @@ function ChimneySmoke({ progressRef }: { progressRef: React.MutableRefObject<num
     for (let i = 0; i < count; i++) {
       const origin = origins[i % origins.length];
       const slot = Math.floor(i / origins.length);
-      const cycle = ((t * 0.42 + slot * 0.2) % 1.0);
+      const cycle = (t * 0.38 + slot * 0.25) % 1.0;
       const y = origin.y + cycle * 1.65;
       const x = origin.x + Math.sin(t + i) * 0.12 + cycle * 0.22;
-      const sc = Math.sin(cycle * Math.PI) * (0.14 + cycle * 0.22) * active;
+      const sc = Math.sin(cycle * Math.PI) * (0.12 + cycle * 0.20) * active;
       dummy.position.set(x, y, origin.z);
       dummy.scale.setScalar(Math.max(0.0001, sc));
       dummy.updateMatrix();
@@ -558,14 +680,14 @@ function ChimneySmoke({ progressRef }: { progressRef: React.MutableRefObject<num
   return (
     <instancedMesh ref={meshRef} args={[undefined, undefined, count]} frustumCulled={false}>
       <icosahedronGeometry args={[1, 1]} />
-      <meshStandardMaterial color="#FFF9EE" transparent opacity={0.62} roughness={0.95} />
+      <meshStandardMaterial color="#FFF9EE" transparent opacity={0.58} roughness={0.95} />
     </instancedMesh>
   );
 }
 
-/** Shimmering stylized water-light sparkles gliding gently along the curved river & foreground lagoon! */
+/** Shimmering stylized water-light sparkles gliding cleanly along our meandering valley river! */
 function RiverSparkles({ nightFactorRef }: { nightFactorRef: React.MutableRefObject<number> }) {
-  const count = 36;
+  const count = 34;
   const meshRef = useRef<THREE.InstancedMesh>(null);
   const matRef = useRef<THREE.MeshBasicMaterial>(null);
   const dummy = useMemo(() => new THREE.Object3D(), []);
@@ -576,11 +698,10 @@ function RiverSparkles({ nightFactorRef }: { nightFactorRef: React.MutableRefObj
     () =>
       Array.from({ length: count }, (_, i) => ({
         u: i / count,
-        lane: ((i * 7) % 5 - 2) * 0.36,
-        speed: 0.045 + (i % 4) * 0.012,
-        len: 0.42 + (i % 3) * 0.18,
+        lane: (((i * 7) % 5) - 2) * 0.45,
+        speed: 0.036 + (i % 4) * 0.01,
+        len: 0.46 + (i % 3) * 0.20,
         phase: i * 1.43,
-        foreground: i >= 26,
       })),
     [],
   );
@@ -593,30 +714,20 @@ function RiverSparkles({ nightFactorRef }: { nightFactorRef: React.MutableRefObj
 
     if (matRef.current) {
       matRef.current.color.lerpColors(cDay, cNight, nf);
-      matRef.current.opacity = THREE.MathUtils.lerp(0.92, 0.80, nf);
+      matRef.current.opacity = THREE.MathUtils.lerp(0.88, 0.78, nf);
     }
 
     for (let i = 0; i < count; i++) {
       const s = sparks[i];
       const u = (s.u + t * s.speed) % 1;
-      let rx: number;
-      let rz: number;
-      let rotZ: number;
-      if (s.foreground) {
-        // Extended foreground river lagoon (Three.js Z: 8..22, curving gently along X: -6..-8.5)
-        rz = THREE.MathUtils.lerp(8.2, 22.0, u);
-        rx = -5.8 - Math.sin(u * 2.0) * 2.0 + s.lane * 1.4;
-        rotZ = -0.35;
-      } else {
-        // Main valley river (Three.js X: -10.2..3.0, Z: 2.3..6.8)
-        rx = THREE.MathUtils.lerp(-10.2, 3.0, u);
-        rz = 4.65 + Math.sin(u * Math.PI * 1.35 + 0.4) * 1.15 + s.lane;
-        rotZ = Math.cos(u * Math.PI * 1.35 + 0.4) * 0.28;
-      }
-      const pulse = Math.sin(u * Math.PI) * (0.62 + 0.38 * Math.sin(t * 3.6 + s.phase));
-      dummy.position.set(rx, -0.155, rz);
+      const rx = THREE.MathUtils.lerp(-18.5, 16.5, u);
+      const rz = riverCenterZ(rx) + s.lane;
+      const slope = 0.14 + 1.1 * 0.13 * Math.cos(rx * 0.13 + 0.45);
+      const rotZ = -Math.atan(slope);
+      const pulse = Math.sin(u * Math.PI) * (0.58 + 0.42 * Math.sin(t * 3.4 + s.phase));
+      dummy.position.set(rx, -0.255, rz);
       dummy.rotation.set(-Math.PI / 2, 0, rotZ);
-      dummy.scale.set(Math.max(0.0001, s.len * pulse), Math.max(0.0001, 0.085 * pulse), 1);
+      dummy.scale.set(Math.max(0.0001, s.len * pulse), Math.max(0.0001, 0.082 * pulse), 1);
       dummy.updateMatrix();
       inst.setMatrixAt(i, dummy.matrix);
     }
@@ -626,12 +737,12 @@ function RiverSparkles({ nightFactorRef }: { nightFactorRef: React.MutableRefObj
   return (
     <instancedMesh ref={meshRef} args={[undefined, undefined, count]} frustumCulled={false}>
       <planeGeometry args={[1, 1]} />
-      <meshBasicMaterial ref={matRef} color="#FFFFFF" transparent opacity={0.92} depthWrite={false} toneMapped={false} />
+      <meshBasicMaterial ref={matRef} color="#FFFFFF" transparent opacity={0.88} depthWrite={false} toneMapped={false} />
     </instancedMesh>
   );
 }
 
-/** Main animated Blender Diorama controller with Day/Night & Interactive Camera Orbit */
+/** Main animated Blender Diorama controller with Grounded Unfolding, Day/Night & Interactive Orbit */
 function DioramaContent({
   targetProgressRef,
   isNight,
@@ -643,7 +754,7 @@ function DioramaContent({
   hoverRef: React.MutableRefObject<{ x: number; y: number }>;
   dragOrbitRef: React.MutableRefObject<{ yaw: number; pitch: number }>;
 }) {
-  const gltf = useGLTF('/models/namaa_village.glb?v=5');
+  const gltf = useGLTF('/models/namaa_village.glb?v=7');
   const { camera, size, scene: threeScene } = useThree();
 
   const smoothPRef = useRef(0);
@@ -659,6 +770,7 @@ function DioramaContent({
   const hemiLightRef = useRef<THREE.HemisphereLight>(null);
   const fogRef = useRef<THREE.Fog>(null);
   const nightLightCastleRef = useRef<THREE.PointLight>(null);
+  const nightLightGateRef = useRef<THREE.PointLight>(null);
   const nightLightPlazaRef = useRef<THREE.PointLight>(null);
   const nightLightMarketRef = useRef<THREE.PointLight>(null);
   const nightLightBillboardRef = useRef<THREE.PointLight>(null);
@@ -667,18 +779,18 @@ function DioramaContent({
 
   const tmpCamPos = useMemo(() => new THREE.Vector3(), []);
   const tmpLookAt = useMemo(() => new THREE.Vector3(), []);
-  const cSunDawn = useMemo(() => new THREE.Color('#FF9E5E'), []);
-  const cSunNoon = useMemo(() => new THREE.Color('#FFF8E7'), []);
+  const cSunDawn = useMemo(() => new THREE.Color('#FFA466'), []);
+  const cSunNoon = useMemo(() => new THREE.Color('#FFF8EA'), []);
   const cMoonLight = useMemo(() => new THREE.Color('#8FB8FF'), []);
-  const cHemiSkyDawn = useMemo(() => new THREE.Color('#F8B899'), []);
-  const cHemiSkyNoon = useMemo(() => new THREE.Color('#BFE9FA'), []);
-  const cHemiSkyNight = useMemo(() => new THREE.Color('#2E4A84'), []);
-  const cHemiGndDawn = useMemo(() => new THREE.Color('#2E6648'), []);
-  const cHemiGndNoon = useMemo(() => new THREE.Color('#479A6B'), []);
-  const cHemiGndNight = useMemo(() => new THREE.Color('#0E1E33'), []);
-  const cFogDawn = useMemo(() => new THREE.Color('#FADAC2'), []);
+  const cHemiSkyDawn = useMemo(() => new THREE.Color('#F8BC9D'), []);
+  const cHemiSkyNoon = useMemo(() => new THREE.Color('#C0EAF9'), []);
+  const cHemiSkyNight = useMemo(() => new THREE.Color('#2B4882'), []);
+  const cHemiGndDawn = useMemo(() => new THREE.Color('#2F694B'), []);
+  const cHemiGndNoon = useMemo(() => new THREE.Color('#479B6C'), []);
+  const cHemiGndNight = useMemo(() => new THREE.Color('#0E1E34'), []);
+  const cFogDawn = useMemo(() => new THREE.Color('#F9DFC7'), []);
   const cFogNoon = useMemo(() => new THREE.Color('#D3EFFA'), []);
-  const cFogNight = useMemo(() => new THREE.Color('#132347'), []);
+  const cFogNight = useMemo(() => new THREE.Color('#112142'), []);
   const tmpCol = useMemo(() => new THREE.Color(), []);
 
   const { billboardCanvas, billboardTexture } = useMemo(() => {
@@ -717,7 +829,7 @@ function DioramaContent({
           mesh.name.startsWith('Sun_') ||
           mesh.name.startsWith('Moon_') ||
           mesh.name === 'Billboard_Screen';
-        mesh.castShadow = !isSkyProp && mesh.name !== 'River_Water' && mesh.name !== 'Foreground_Lagoon_Water';
+        mesh.castShadow = !isSkyProp && mesh.name !== 'River_Water' && !mesh.name.startsWith('Mountain_');
         mesh.receiveShadow = !isSkyProp;
 
         if (mesh.name === 'Billboard_Screen') {
@@ -725,7 +837,7 @@ function DioramaContent({
             map: billboardTexture,
             emissiveMap: billboardTexture,
             emissive: new THREE.Color('#FFFFFF'),
-            emissiveIntensity: 0.42,
+            emissiveIntensity: 0.40,
             roughness: 0.96,
             metalness: 0.0,
           });
@@ -786,7 +898,7 @@ function DioramaContent({
   }, [billboardTexture]);
 
   useEffect(() => {
-    const fog = new THREE.Fog('#FADAC2', 26, 68);
+    const fog = new THREE.Fog('#F9DFC7', 38, 96);
     threeScene.fog = fog;
     (fogRef as React.MutableRefObject<THREE.Fog | null>).current = fog;
     return () => {
@@ -795,7 +907,7 @@ function DioramaContent({
   }, [threeScene]);
 
   const cCloudDay = useMemo(() => new THREE.Color('#FFFFFF'), []);
-  const cCloudNight = useMemo(() => new THREE.Color('#3B5482'), []);
+  const cCloudNight = useMemo(() => new THREE.Color('#344E7A'), []);
 
   useFrame(({ clock }, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
@@ -805,7 +917,6 @@ function DioramaContent({
     smoothPRef.current = THREE.MathUtils.damp(smoothPRef.current, targetP, 6.5, delta);
     const p = smoothPRef.current;
 
-    // Smooth Day <-> Night transition factor (0 = Day, 1 = Night)
     const targetNight = isNightTargetRef.current ? 1 : 0;
     nightFactorRef.current = THREE.MathUtils.damp(nightFactorRef.current, targetNight, 4.2, delta);
     const nf = nightFactorRef.current;
@@ -822,48 +933,53 @@ function DioramaContent({
       }
     }
 
-    // 2. Celestial Arc: Sun_Coin in Day Mode <-> Sculpted 3D Moon_Crescent in Night Mode!
-    const celX = THREE.MathUtils.lerp(-1.4, 3.5, p);
-    const celY = THREE.MathUtils.lerp(2.2, 7.8, easeOutCubic(p));
+    // 2. Sculpted 3D Sun & Crescent Moon rising gracefully through the Alpine Mountain Pass (100% below navbar!)
+    const celX = THREE.MathUtils.lerp(-1.6, 2.2, p);
+    const celY = THREE.MathUtils.lerp(4.6, 9.5, easeOutCubic(p));
 
     const sunCoin = nodes['Sun_Coin'];
     if (sunCoin) {
       const sunVis = 1 - clamp(nf * 1.4);
       sunCoin.visible = sunVis > 0.01;
-      sunCoin.position.set(celX, celY - nf * 5.2, -14.8);
-      sunCoin.scale.setScalar(Math.max(0.0001, sunVis));
-      sunCoin.rotation.y = Math.sin(t * 0.65) * 0.08;
+      sunCoin.position.set(celX, celY - nf * 6.5, -21.0);
+      sunCoin.scale.setScalar(Math.max(0.0001, sunVis * 1.02));
+      sunCoin.rotation.y = Math.sin(t * 0.55) * 0.08;
+    }
+    const sunRaysInner = nodes['Sun_Rays_Inner'];
+    if (sunRaysInner) {
+      sunRaysInner.rotation.z = -t * 0.14;
+      sunRaysInner.scale.setScalar(1 + Math.sin(t * 2.0) * 0.03);
     }
     const sunRays = nodes['Sun_Rays'];
     if (sunRays) {
       sunRays.rotation.z = t * 0.22;
-      sunRays.scale.setScalar(1 + Math.sin(t * 2.2) * 0.035);
+      sunRays.scale.setScalar(1 + Math.sin(t * 2.4 + 1.1) * 0.04);
     }
 
     const moonCrescent = nodes['Moon_Crescent'];
     if (moonCrescent) {
       const moonVis = clamp((nf - 0.15) / 0.85);
       moonCrescent.visible = moonVis > 0.01;
-      const moonX = THREE.MathUtils.lerp(-0.6, 5.4, p);
-      const moonY = THREE.MathUtils.lerp(2.4, 8.1, easeOutCubic(p));
-      moonCrescent.position.set(moonX, moonY - (1 - moonVis) * 5.0, -14.8);
-      moonCrescent.scale.setScalar(Math.max(0.0001, moonVis * 1.04));
-      moonCrescent.rotation.z = Math.sin(t * 0.7) * 0.05;
+      const moonX = THREE.MathUtils.lerp(2.0, 6.2, p);
+      const moonY = THREE.MathUtils.lerp(4.8, 9.6, easeOutCubic(p));
+      moonCrescent.position.set(moonX, moonY - (1 - moonVis) * 6.0, -21.0);
+      moonCrescent.scale.setScalar(Math.max(0.0001, moonVis * 1.06));
+      moonCrescent.rotation.z = Math.sin(t * 0.65) * 0.045;
     }
     const moonStars = nodes['Moon_Stars'];
     if (moonStars) {
       moonStars.scale.setScalar(0.92 + Math.sin(t * 2.8) * 0.12);
     }
 
-    // 3. Dynamic Day/Night Lighting, Shadows, Fog, Cloud Tint & Glowing Windows/Lanterns
+    // 3. Dynamic Day/Night Lighting, Shadows, Fog, Cloud Tint & Warm Window/Lantern Glow
     if (sunLightRef.current) {
-      const lx = THREE.MathUtils.lerp(-4.0, 9.0, p);
-      const ly = THREE.MathUtils.lerp(4.5, 16.5, p);
-      const lz = THREE.MathUtils.lerp(-10.0, 9.5, p);
+      const lx = THREE.MathUtils.lerp(-6.0, 11.0, p);
+      const ly = THREE.MathUtils.lerp(7.5, 21.0, p);
+      const lz = THREE.MathUtils.lerp(-14.0, 12.0, p);
       sunLightRef.current.position.set(lx, ly, lz);
       tmpCol.lerpColors(cSunDawn, cSunNoon, clamp(p * 1.35)).lerp(cMoonLight, nf);
       sunLightRef.current.color.copy(tmpCol);
-      const dayIntensity = THREE.MathUtils.lerp(1.65, 2.95, clamp(p * 1.3));
+      const dayIntensity = THREE.MathUtils.lerp(1.65, 2.85, clamp(p * 1.3));
       sunLightRef.current.intensity = THREE.MathUtils.lerp(dayIntensity, 1.05, nf);
     }
     if (hemiLightRef.current) {
@@ -872,8 +988,8 @@ function DioramaContent({
       tmpCol.lerpColors(cHemiGndDawn, cHemiGndNoon, clamp(p * 1.3)).lerp(cHemiGndNight, nf);
       hemiLightRef.current.groundColor.copy(tmpCol);
       hemiLightRef.current.intensity = THREE.MathUtils.lerp(
-        THREE.MathUtils.lerp(0.85, 1.35, p),
-        0.55,
+        THREE.MathUtils.lerp(0.88, 1.32, p),
+        0.58,
         nf,
       );
     }
@@ -882,110 +998,108 @@ function DioramaContent({
       fogRef.current.color.copy(tmpCol);
     }
 
-    // Cozy village night warm point lights flare up smoothly in Night Mode!
-    const lanternFlicker = 1 + Math.sin(t * 5.2) * 0.05;
-    if (nightLightCastleRef.current) nightLightCastleRef.current.intensity = nf * 18 * clamp((p - 0.65) / 0.25) * lanternFlicker;
-    if (nightLightPlazaRef.current) nightLightPlazaRef.current.intensity = nf * 14 * lanternFlicker;
-    if (nightLightMarketRef.current) nightLightMarketRef.current.intensity = nf * 13 * clamp((p - 0.42) / 0.2) * lanternFlicker;
-    if (nightLightBillboardRef.current) nightLightBillboardRef.current.intensity = nf * 7.5;
-    if (nightLightWindmillRef.current) nightLightWindmillRef.current.intensity = nf * 16 * clamp((p - 0.5) / 0.2) * lanternFlicker;
-    if (nightLightBridgeRef.current) nightLightBridgeRef.current.intensity = nf * 12 * lanternFlicker;
+    const lanternFlicker = 1 + Math.sin(t * 5.0) * 0.045;
+    if (nightLightCastleRef.current) nightLightCastleRef.current.intensity = nf * 22 * clamp((p - 0.70) / 0.22) * lanternFlicker;
+    if (nightLightGateRef.current) nightLightGateRef.current.intensity = nf * 18 * clamp((p - 0.58) / 0.20) * lanternFlicker;
+    if (nightLightPlazaRef.current) nightLightPlazaRef.current.intensity = nf * 16 * lanternFlicker;
+    if (nightLightMarketRef.current) nightLightMarketRef.current.intensity = nf * 16 * clamp((p - 0.44) / 0.18) * lanternFlicker;
+    if (nightLightBillboardRef.current) nightLightBillboardRef.current.intensity = nf * 8.5;
+    if (nightLightWindmillRef.current) nightLightWindmillRef.current.intensity = nf * 18 * clamp((p - 0.52) / 0.18) * lanternFlicker;
+    if (nightLightBridgeRef.current) nightLightBridgeRef.current.intensity = nf * 14 * lanternFlicker;
 
-    // Self-illuminated matte billboard screen glows evenly in Night Mode with zero glare!
     if (screenMat) {
       screenMat.emissiveIntensity = THREE.MathUtils.lerp(0.38, 0.85, nf);
     }
-
-    // Boost window & lantern glow at Night, tint clouds dusk-blue at Night
     for (const gm of glowMaterials) {
-      gm.emissiveIntensity = THREE.MathUtils.lerp(1.0, 3.2, nf);
+      gm.emissiveIntensity = THREE.MathUtils.lerp(0.95, 3.1, nf);
     }
     for (const cm of cloudMaterials) {
       cm.color.lerpColors(cCloudDay, cCloudNight, nf);
       cm.emissiveIntensity = THREE.MathUtils.lerp(0.18, 0.02, nf);
     }
 
-    // 4. Hero Growing Sprout
-    applyGrow(nodes['Sprout_Stage1'], p, 0.015, 0.16, baseY['Sprout_Stage1'] ?? 0, 0.25);
-    applyGrow(nodes['Sprout_Stage2'], p, 0.14, 0.32, baseY['Sprout_Stage2'] ?? 0, 0.35);
-    applyGrow(nodes['Sprout_Flowers'], p, 0.18, 0.38, baseY['Sprout_Flowers'] ?? 0, 0.18);
+    // 4. Hero Growing Sprout (grounded smoothly on its stone-ringed knoll)
+    applyBotanicalGrow(nodes['Sprout_Stage1'], p, 0.02, 0.15, baseY['Sprout_Stage1'] ?? 0);
+    applyBotanicalGrow(nodes['Sprout_Stage2'], p, 0.14, 0.30, baseY['Sprout_Stage2'] ?? 0);
+    applyBotanicalGrow(nodes['Sprout_Flowers'], p, 0.18, 0.36, baseY['Sprout_Flowers'] ?? 0);
     if (nodes['Sprout_Stage2'] && nodes['Sprout_Stage2'].visible) {
-      nodes['Sprout_Stage2'].rotation.z = Math.sin(t * 2.0) * 0.04;
+      nodes['Sprout_Stage2'].rotation.z = Math.sin(t * 2.0) * 0.035;
     }
 
-    // 5. Lush Nature Waves
-    [0.06, 0.11, 0.18, 0.28, 0.35, 0.44, 0.52].forEach((st, i) => {
+    // 5. Lush Palms, Storybook Trees & Flowering Bushes (grounded botanical grow!)
+    [0.05, 0.09, 0.14, 0.20, 0.28, 0.36, 0.44].forEach((st, i) => {
       const name = `Palm_${i + 1}`;
-      applyGrow(nodes[name], p, st, st + 0.14, baseY[name] ?? 0, 0.7);
+      applyBotanicalGrow(nodes[name], p, st, st + 0.13, baseY[name] ?? 0);
       if (nodes[name] && nodes[name].visible) {
-        nodes[name].rotation.z = Math.sin(t * 1.4 + i * 1.1) * 0.03;
+        nodes[name].rotation.z = Math.sin(t * 1.35 + i * 1.1) * 0.025;
       }
     });
-    [0.10, 0.16, 0.24, 0.32, 0.08, 0.13].forEach((st, i) => {
+    [0.07, 0.12, 0.18, 0.24, 0.30, 0.35, 0.10, 0.16].forEach((st, i) => {
       const name = `Tree_${i + 1}`;
-      applyGrow(nodes[name], p, st, st + 0.14, baseY[name] ?? 0, 0.5);
+      applyBotanicalGrow(nodes[name], p, st, st + 0.13, baseY[name] ?? 0);
     });
-    [0.04, 0.07, 0.15, 0.20, 0.27, 0.33, 0.40, 0.46].forEach((st, i) => {
+    [0.04, 0.08, 0.15, 0.21, 0.28, 0.34, 0.40, 0.46].forEach((st, i) => {
       const name = `Bush_${i + 1}`;
-      applyGrow(nodes[name], p, st, st + 0.12, baseY[name] ?? 0, 0.25);
+      applyBotanicalGrow(nodes[name], p, st, st + 0.11, baseY[name] ?? 0);
     });
 
-    // 6. Evolving 3-Tier Houses
+    // 6. Clean Grounded Non-Overlapping Evolution of our 4 Spacious Village Homes (tight handoff, zero empty-plot gap!)
     [
-      { t1In: [0.08, 0.18], t1Out: [0.26, 0.32], t2: [0.27, 0.40], t3: [0.56, 0.68] },
-      { t1In: [0.12, 0.22], t1Out: [0.30, 0.36], t2: [0.31, 0.44], t3: [0.60, 0.72] },
-      { t1In: [0.16, 0.26], t1Out: [0.34, 0.40], t2: [0.35, 0.48], t3: [0.64, 0.75] },
-      { t1In: [0.20, 0.30], t1Out: [0.38, 0.44], t2: [0.39, 0.52], t3: [0.67, 0.78] },
-      { t1In: [0.24, 0.34], t1Out: [0.42, 0.48], t2: [0.43, 0.56], t3: [0.70, 0.81] },
+      { t1In: [0.08, 0.17], t1Out: [0.26, 0.295], t2: [0.295, 0.39], t3: [0.60, 0.71] },
+      { t1In: [0.11, 0.20], t1Out: [0.29, 0.325], t2: [0.325, 0.42], t3: [0.64, 0.75] },
+      { t1In: [0.14, 0.23], t1Out: [0.32, 0.355], t2: [0.355, 0.45], t3: [0.68, 0.79] },
+      { t1In: [0.17, 0.26], t1Out: [0.35, 0.385], t2: [0.385, 0.48], t3: [0.72, 0.83] },
     ].forEach((ht, idx) => {
       const i = idx + 1;
-      applyTier1Morph(nodes[`HousePlot_${i}_Tier1`], p, ht.t1In[0], ht.t1In[1], ht.t1Out[0], ht.t1Out[1]);
-      applyGrow(nodes[`HousePlot_${i}_Tier2`], p, ht.t2[0], ht.t2[1], baseY[`HousePlot_${i}_Tier2`] ?? 0, 0.55);
-      applyGrow(nodes[`HousePlot_${i}_Tier3`], p, ht.t3[0], ht.t3[1], baseY[`HousePlot_${i}_Tier3`] ?? 0, 0.35);
+      applyStarterCottage(
+        nodes[`HousePlot_${i}_Tier1`],
+        p,
+        ht.t1In[0],
+        ht.t1In[1],
+        ht.t1Out[0],
+        ht.t1Out[1],
+        baseY[`HousePlot_${i}_Tier1`] ?? 0,
+      );
+      applyGroundedUnfold(nodes[`HousePlot_${i}_Tier2`], p, ht.t2[0], ht.t2[1], baseY[`HousePlot_${i}_Tier2`] ?? 0);
+      applyGroundedUnfold(nodes[`HousePlot_${i}_Tier3`], p, ht.t3[0], ht.t3[1], baseY[`HousePlot_${i}_Tier3`] ?? 0);
     });
 
-    // 7. Landmarks & Village Props
-    applyGrow(nodes['Village_Signpost'], p, 0.05, 0.16, baseY['Village_Signpost'] ?? 0, 0.35);
-    applyGrow(nodes['Stage_Fountain'], p, 0.36, 0.50, baseY['Stage_Fountain'] ?? 0, 0.5);
-    applyGrow(nodes['Stage_Market'], p, 0.44, 0.60, baseY['Stage_Market'] ?? 0, 0.8);
-    applyGrow(nodes['Stage_LampPosts'], p, 0.48, 0.64, baseY['Stage_LampPosts'] ?? 0, 0.45);
-    applyGrow(nodes['Stage_Windmill'], p, 0.52, 0.68, baseY['Stage_Windmill'] ?? 0, 1.0);
-    applyGrow(nodes['Stage_Wall'], p, 0.64, 0.78, baseY['Stage_Wall'] ?? 0, 0.9);
-    applyGrow(nodes['Stage_Castle'], p, 0.74, 0.94, baseY['Stage_Castle'] ?? 0, 1.4);
+    // 7. Grounded Architectural Unfolding of Landmarks (ZERO floating!)
+    applyGroundedUnfold(nodes['Village_Signpost'], p, 0.04, 0.14, baseY['Village_Signpost'] ?? 0);
+    applyGroundedUnfold(nodes['Stage_Fountain'], p, 0.32, 0.45, baseY['Stage_Fountain'] ?? 0);
+    applyGroundedUnfold(nodes['Stage_Market'], p, 0.44, 0.57, baseY['Stage_Market'] ?? 0);
+    applyGroundedUnfold(nodes['Stage_Windmill'], p, 0.52, 0.66, baseY['Stage_Windmill'] ?? 0);
+    applyGroundedUnfold(nodes['Stage_Wall'], p, 0.60, 0.74, baseY['Stage_Wall'] ?? 0);
+    applyGroundedUnfold(nodes['Stage_LampPosts'], p, 0.58, 0.70, baseY['Stage_LampPosts'] ?? 0);
+    applyGroundedUnfold(nodes['Stage_Castle'], p, 0.72, 0.88, baseY['Stage_Castle'] ?? 0);
 
-    // Living animations: windmill blades, waving flag, gentle rocking sailboat, drifting clouds!
+    // Living Ambient Motion: Windmill Blades, Royal Flag, Gentle Sailboat Rock, Drifting Clouds!
     const blades = nodes['Windmill_Blades'];
-    if (blades) blades.rotation.z -= delta * (1.2 + p * 0.6);
+    if (blades) blades.rotation.z -= delta * (1.15 + p * 0.65);
 
     const flag = nodes['Castle_Flag'];
-    if (flag) flag.rotation.y = Math.sin(t * 3.4) * 0.18;
+    if (flag) flag.rotation.y = Math.sin(t * 3.4) * 0.16;
 
     const boat = nodes['River_Boat'];
     if (boat) {
-      boat.position.y = (baseY['River_Boat'] ?? -0.16) + Math.sin(t * 2.1) * 0.045;
-      boat.rotation.z = Math.sin(t * 1.6) * 0.05;
-      boat.rotation.x = Math.cos(t * 1.9) * 0.035;
+      boat.position.y = (baseY['River_Boat'] ?? -0.26) + Math.sin(t * 2.0) * 0.035;
+      boat.rotation.z = Math.sin(t * 1.5) * 0.04;
+      boat.rotation.x = Math.cos(t * 1.8) * 0.03;
     }
 
     for (let c = 1; c <= 4; c++) {
       const name = `Cloud_${c}`;
       const cloud = nodes[name];
       if (cloud && cloudBaseX[name] !== undefined) {
-        cloud.position.x = cloudBaseX[name] + Math.sin(t * (0.14 + c * 0.03) + c * 1.7) * 1.15;
+        cloud.position.x = cloudBaseX[name] + Math.sin(t * (0.12 + c * 0.025) + c * 1.7) * 1.35;
       }
     }
 
-    const bb = nodes['Billboard_Mountain'];
-    if (bb) {
-      bb.position.y = (baseY['Billboard_Mountain'] ?? 5.45) + Math.sin(t * 1.3) * 0.045;
-    }
-
-    // 8. Interactive Free-Orbit Camera (Responsive Portrait & Desktop Framing + Hover Parallax + Click-Drag Orbit!)
+    // 8. Interactive Free-Orbit Camera calibrated for the Wide, Spacious Storybook Valley!
     const aspect = size.width / Math.max(1, size.height);
     const portraitFactor = clamp((0.88 - aspect) / 0.42);
     const isNarrow = aspect < 0.95;
 
-    // Dynamically widen vertical FOV on narrow portrait phones so 100% of Billboard + Village + Windmill fit cleanly!
     if ((camera as THREE.PerspectiveCamera).isPerspectiveCamera) {
       const persp = camera as THREE.PerspectiveCamera;
       const targetFov = THREE.MathUtils.lerp(36, 56, portraitFactor);
@@ -995,38 +1109,34 @@ function DioramaContent({
       }
     }
 
-    // Keep fog crisp when portrait camera pulls further back to frame full diorama width
     if (fogRef.current) {
-      fogRef.current.near = THREE.MathUtils.lerp(26, 50, portraitFactor);
-      fogRef.current.far = THREE.MathUtils.lerp(68, 126, portraitFactor);
+      fogRef.current.near = THREE.MathUtils.lerp(40, 62, portraitFactor);
+      fogRef.current.far = THREE.MathUtils.lerp(104, 152, portraitFactor);
     }
 
-    const desktopDist = THREE.MathUtils.lerp(20.8, 24.8, p);
-    const portraitDist = THREE.MathUtils.lerp(38.0, 44.5, p);
+    const desktopDist = THREE.MathUtils.lerp(27.0, 32.5, p);
+    const portraitDist = THREE.MathUtils.lerp(51.0, 58.0, p);
     const baseDist = THREE.MathUtils.lerp(desktopDist, portraitDist, portraitFactor);
 
-    // Gentle forward zoom into the valley near end of 3D stage WITHOUT pushing the castle flag behind the navbar!
     const diveT = easeOutCubic(clamp((p - 0.90) / 0.10));
-    const dist = baseDist - diveT * (isNarrow ? 2.2 : 1.5);
+    const dist = baseDist - diveT * (isNarrow ? 2.4 : 1.8);
 
     const pivotX = THREE.MathUtils.lerp(
-      THREE.MathUtils.lerp(-0.65, -0.35, p),
-      THREE.MathUtils.lerp(-0.05, 0.18, p),
+      THREE.MathUtils.lerp(-0.9, -0.5, p),
+      THREE.MathUtils.lerp(-1.45, -1.05, p),
       portraitFactor,
     );
-    // On mobile portrait at y=0, lift pivot gently so diorama sits clearly below top hero card, then settle smoothly!
-    const heroClearShift = (1 - clamp(p / 0.18)) * 0.95 * portraitFactor;
-    const pivotY = THREE.MathUtils.lerp(3.15, 4.65, p) + diveT * 0.25 + heroClearShift;
-    const pivotZ = -1.8;
+    const heroClearShift = (1 - clamp(p / 0.18)) * 1.0 * portraitFactor;
+    const pivotY = THREE.MathUtils.lerp(2.4, 5.1, p) + diveT * 0.25 + heroClearShift;
+    const pivotZ = -2.2;
 
-    // Combine smooth mouse hover yaw/pitch + click-drag yaw/pitch (clamped safely so scene never breaks!)
     const totalYaw =
       dragOrbitRef.current.yaw +
       hoverRef.current.x * (isNarrow ? 0.04 : 0.14);
-    const baseElev = THREE.MathUtils.lerp(0.14, 0.165, p);
+    const baseElev = THREE.MathUtils.lerp(0.16, 0.18, p);
     const totalPitch = clamp(
       baseElev + dragOrbitRef.current.pitch + hoverRef.current.y * (isNarrow ? 0.02 : 0.06),
-      0.04,
+      0.06,
       0.42,
     );
 
@@ -1044,33 +1154,35 @@ function DioramaContent({
   return (
     <>
       <StorybookSky progressRef={smoothPRef} nightFactorRef={nightFactorRef} />
+      <CelestialGlowHalo progressRef={smoothPRef} nightFactorRef={nightFactorRef} />
       <NightStarsAndMeteors nightFactorRef={nightFactorRef} />
-      <hemisphereLight ref={hemiLightRef} args={['#F8B899', '#2E6648', 1.0]} />
+      <hemisphereLight ref={hemiLightRef} args={['#F8BC9D', '#2F694B', 1.0]} />
       <directionalLight
         ref={sunLightRef}
-        position={[-4, 6, -8]}
+        position={[-6, 10, -12]}
         intensity={2.2}
         color="#FFAF6B"
         castShadow
         shadow-mapSize-width={2048}
         shadow-mapSize-height={2048}
-        shadow-camera-left={-16}
-        shadow-camera-right={16}
-        shadow-camera-top={16}
-        shadow-camera-bottom={-14}
+        shadow-camera-left={-22}
+        shadow-camera-right={22}
+        shadow-camera-top={20}
+        shadow-camera-bottom={-18}
         shadow-camera-near={1}
-        shadow-camera-far={48}
-        shadow-bias={-0.0005}
+        shadow-camera-far={72}
+        shadow-bias={-0.0004}
       />
-      <directionalLight position={[-10, 8, 12]} intensity={0.42} color="#CDEBF5" />
+      <directionalLight position={[-14, 10, 14]} intensity={0.42} color="#CDEBF5" />
 
-      {/* Warm Night Village Illumination Pools (fade in smoothly when Night Mode is active!) */}
-      <pointLight ref={nightLightCastleRef} position={[0, 4.4, -3.2]} color="#FFBE55" intensity={0} distance={15} decay={1.6} />
-      <pointLight ref={nightLightPlazaRef} position={[0, 2.2, 1.2]} color="#FFB94E" intensity={0} distance={14} decay={1.6} />
-      <pointLight ref={nightLightMarketRef} position={[-4.2, 2.4, 1.8]} color="#FFA942" intensity={0} distance={11} decay={1.6} />
-      <pointLight ref={nightLightBillboardRef} position={[-6.4, 7.6, 0.8]} color="#FFE6B5" intensity={0} distance={10} decay={1.6} />
-      <pointLight ref={nightLightWindmillRef} position={[7.0, 3.6, 1.4]} color="#FFBD59" intensity={0} distance={14} decay={1.5} />
-      <pointLight ref={nightLightBridgeRef} position={[-3.2, 1.5, 4.4]} color="#FFB957" intensity={0} distance={11} decay={1.6} />
+      {/* Warm Night Village Illumination Pools matched to the spacious new valley! */}
+      <pointLight ref={nightLightCastleRef} position={[0, 6.4, -8.5]} color="#FFBE55" intensity={0} distance={18} decay={1.6} />
+      <pointLight ref={nightLightGateRef} position={[0, 4.4, -4.6]} color="#FFB94E" intensity={0} distance={15} decay={1.6} />
+      <pointLight ref={nightLightPlazaRef} position={[0, 2.8, -0.3]} color="#FFB94E" intensity={0} distance={15} decay={1.6} />
+      <pointLight ref={nightLightMarketRef} position={[-5.4, 3.4, -3.6]} color="#FFA942" intensity={0} distance={13} decay={1.6} />
+      <pointLight ref={nightLightBillboardRef} position={[-11.8, 7.6, -5.0]} color="#FFE6B5" intensity={0} distance={12} decay={1.6} />
+      <pointLight ref={nightLightWindmillRef} position={[8.2, 4.8, -5.6]} color="#FFBD59" intensity={0} distance={16} decay={1.5} />
+      <pointLight ref={nightLightBridgeRef} position={[-3.8, 1.8, 6.4]} color="#FFB957" intensity={0} distance={13} decay={1.6} />
 
       <primitive object={rootScene} />
       <RiverSparkles nightFactorRef={nightFactorRef} />
@@ -1080,7 +1192,7 @@ function DioramaContent({
   );
 }
 
-useGLTF.preload('/models/namaa_village.glb?v=5');
+useGLTF.preload('/models/namaa_village.glb?v=7');
 
 class CanvasErrorBoundary extends Component<
   { children: ReactNode; fallback: ReactNode },
@@ -1123,7 +1235,7 @@ export default function LandingVillage3D({
         lastPtrRef.current.x = e.clientX;
         lastPtrRef.current.y = e.clientY;
         dragOrbitRef.current.yaw = clamp(dragOrbitRef.current.yaw - dx * 0.0032, -0.48, 0.48);
-        dragOrbitRef.current.pitch = clamp(dragOrbitRef.current.pitch + dy * 0.0022, -0.10, 0.22);
+        dragOrbitRef.current.pitch = clamp(dragOrbitRef.current.pitch + dy * 0.0022, -0.08, 0.22);
       }
     };
     const onUp = () => {
@@ -1157,8 +1269,8 @@ export default function LandingVillage3D({
         position: 'absolute',
         inset: 0,
         background: isNight
-          ? 'linear-gradient(180deg, #050B18 0%, #102042 55%, #193255 100%)'
-          : 'linear-gradient(180deg, #647EA8 0%, #F3B496 55%, #58B37A 100%)',
+          ? 'linear-gradient(180deg, #040915 0%, #0D1D3B 55%, #162E52 100%)'
+          : 'linear-gradient(180deg, #5D7BA8 0%, #F4B99B 55%, #49AD64 100%)',
         display: 'grid',
         placeItems: 'center',
         color: isNight ? '#F8FAFC' : '#13294B',
@@ -1181,12 +1293,12 @@ export default function LandingVillage3D({
         <Canvas
           shadows="percentage"
           dpr={[1, 2]}
-          camera={{ fov: 36, near: 0.2, far: 140, position: [0.4, 5.4, 18.4] }}
+          camera={{ fov: 36, near: 0.3, far: 220, position: [-0.9, 7.2, 24.5] }}
           gl={{
             antialias: true,
             powerPreference: 'high-performance',
             toneMapping: THREE.ACESFilmicToneMapping,
-            toneMappingExposure: 1.06,
+            toneMappingExposure: 1.05,
           }}
         >
           <Suspense fallback={null}>
