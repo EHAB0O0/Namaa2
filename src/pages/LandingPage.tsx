@@ -9,7 +9,8 @@ interface DecisionTab {
   label: string;
   building: string;
   accent: string;
-  tint: string;
+  tintDay: string;
+  tintNight: string;
   example: string;
   resultTitle: string;
   resultDesc: string;
@@ -24,10 +25,12 @@ const DECISIONS: DecisionTab[] = [
     label: 'الادخار',
     building: 'القلعة والخزينة',
     accent: '#F4B63F',
-    tint: '#FFF5DB',
-    example: 'سالم يدّخر ٥٠ ريال من مصروفه في حصالة "الدراجة الجديدة"',
-    resultTitle: 'ترتفع أبراج القلعة وتقترب الحصالة من هدفها',
-    resultDesc: 'كل مبلغ يضعه طفلك في الحصالة الذكية يُحسب تلقائياً ويطوّر بيوت القرية ويقوّي القلعة.',
+    tintDay: '#FFF5DB',
+    tintNight: '#172844',
+    example: 'سالم يودِع ٥٠ ريالاً من مصروفه الأسبوعي في حصالة «الدراجة الجديدة»',
+    resultTitle: 'ترتفع أبراج القلعة وتقترب الحصالة من حلمه',
+    resultDesc:
+      'يتعلّم طفلك معنى الصبر والهدف الواضح؛ كل ريال يدّخره يتحوّل أمام عينيه إلى أبراج وأسوار تحمي قريته.',
     reward: '+٥٠ نقطة ادخار',
     progress: 78,
     icon: 'bank',
@@ -37,11 +40,13 @@ const DECISIONS: DecisionTab[] = [
     label: 'الاستثمار',
     building: 'السوق العائلي',
     accent: '#D9534F',
-    tint: '#FDECEB',
-    example: 'خالد يساهم بـ ٨٠ ريال في مشروع العائلة بعائد ١٥٪',
-    resultTitle: 'يكبر السوق وتظهر البسطات والمظلات الملونة',
-    resultDesc: 'يتعلّم الطفل كيف تنمو الأموال عبر مشاريع عائلية حقيقية بإشراف ولي الأمر وعوائد واضحة.',
-    reward: '+١٥٪ عائد متوقع',
+    tintDay: '#FDECEB',
+    tintNight: '#281A2E',
+    example: 'خالد يشارك بـ ٨٠ ريالاً في مشروع عائلي بعائد متوقّع ١٥٪',
+    resultTitle: 'ينتعش السوق وتفتح بسطات ومظلات جديدة',
+    resultDesc:
+      'تجربة عملية آمنة تُعرّف الطفل كيف تنمو المدخرات بالاستثمار الذكي تحت إشراف ولي الأمر وبأرقام حقيقية.',
+    reward: '+١٥٪ عائد متوقّع',
     progress: 86,
     icon: 'market',
   },
@@ -49,34 +54,48 @@ const DECISIONS: DecisionTab[] = [
     id: 'tasks',
     label: 'المهام',
     building: 'طاحونة النشاط',
-    accent: '#13294B',
-    tint: '#E7F1FA',
-    example: 'إتمام مهمة "ترتيب الغرفة والمذاكرة" وإرسال الإثبات للأب',
-    resultTitle: 'تدور الطاحونة أسرع وتنزل المكافأة في الرصيد',
-    resultDesc: 'يربط الطفل بين الجهد والمسؤولية والمكافأة المالية أو النقاط التي يصرفها في متجر المكافآت.',
+    accent: '#2B6CB0',
+    tintDay: '#E7F1FA',
+    tintNight: '#122642',
+    example: 'إتمام مهمة «ترتيب الغرفة والمذاكرة» ورفع الإثبات لموافقة الأب',
+    resultTitle: 'تدور الطاحونة أسرع وتنزل المكافأة في المحفظة',
+    resultDesc:
+      'يربط الطفل بين الاجتهاد والمسؤولية والدخل، فتصبح المهام اليومية عادة ممتعة بدل أن تكون واجباً ثقيلاً.',
     reward: '+٢٥ ريال مكافأة',
     progress: 92,
     icon: 'windmill',
   },
   {
     id: 'donate',
-    label: 'التبرع',
+    label: 'العطاء',
     building: 'النخيل والحقول',
     accent: '#2E7D5B',
-    tint: '#E6F5ED',
-    example: 'التبرع بـ ٢٠ ريال لمبادرة سقيا الماء أو إفطار صائم',
-    resultTitle: 'تنبت النخيل وتزهر الورود في أنحاء القرية',
-    resultDesc: 'غرس قيمة العطاء منذ الصغر، حيث يتحوّل كل تبرع إلى حياة وخضرة ونقاط خير في دوري العائلة.',
+    tintDay: '#E6F5ED',
+    tintNight: '#112E2D',
+    example: 'المساهمة بـ ٢٠ ريالاً في مبادرة سقيا الماء أو إفطار صائم',
+    resultTitle: 'تنبت النخيل وتزهر الورود على ضفاف النهر',
+    resultDesc:
+      'نغرس البركة وحب الخير منذ الصغر؛ كل تبرع يُحيي الطبيعة في قريته ويمنحه نقاط عطاء عالية في دوري العائلة.',
     reward: '+٤٠ نقطة عطاء',
-    progress: 70,
+    progress: 72,
     icon: 'palm',
   },
 ];
 
+const RAIN_DROPS = Array.from({ length: 36 }, (_, i) => ({
+  id: i,
+  left: ((i * 29 + 5) % 94) + 3,
+  delay: (i % 9) * 0.24,
+  dur: 1.45 + (i % 5) * 0.28,
+  kind: i % 3 === 0 ? 'coin' : i % 3 === 1 ? 'leaf' : 'spark',
+  size: 16 + (i % 5) * 5,
+  depth: i % 3 === 2 ? 0.65 : 1,
+}));
+
 function DecisionEmblem({ icon }: { icon: DecisionTab['icon'] }) {
   if (icon === 'bank') {
     return (
-      <svg viewBox="0 0 80 80" width="76" height="76" aria-hidden="true">
+      <svg viewBox="0 0 80 80" width="78" height="78" aria-hidden="true">
         <rect x="14" y="42" width="52" height="26" rx="4" fill="#F5E2BD" stroke="#13294B" strokeWidth="3.5" />
         <rect x="8" y="34" width="16" height="34" rx="3" fill="#F5E2BD" stroke="#13294B" strokeWidth="3.5" />
         <rect x="56" y="34" width="16" height="34" rx="3" fill="#F5E2BD" stroke="#13294B" strokeWidth="3.5" />
@@ -89,7 +108,7 @@ function DecisionEmblem({ icon }: { icon: DecisionTab['icon'] }) {
   }
   if (icon === 'market') {
     return (
-      <svg viewBox="0 0 80 80" width="76" height="76" aria-hidden="true">
+      <svg viewBox="0 0 80 80" width="78" height="78" aria-hidden="true">
         <rect x="14" y="36" width="52" height="32" rx="4" fill="#FFFBF2" stroke="#13294B" strokeWidth="3.5" />
         <path d="M10 36 H70 L64 20 H16 Z" fill="#F4B63F" stroke="#13294B" strokeWidth="3.5" strokeLinejoin="round" />
         <path d="M22 20 V36 M34 20 V36 M46 20 V36 M58 20 V36" stroke="#D9534F" strokeWidth="6" />
@@ -100,7 +119,7 @@ function DecisionEmblem({ icon }: { icon: DecisionTab['icon'] }) {
   }
   if (icon === 'windmill') {
     return (
-      <svg viewBox="0 0 80 80" width="76" height="76" aria-hidden="true">
+      <svg viewBox="0 0 80 80" width="78" height="78" aria-hidden="true">
         <path d="M26 68 L34 28 H46 L54 68 Z" fill="#FFFBF2" stroke="#13294B" strokeWidth="3.5" strokeLinejoin="round" />
         <path d="M32 28 L40 14 L48 28 Z" fill="#13294B" />
         <g className="lp-mini-spin" style={{ transformOrigin: '40px 34px' }}>
@@ -112,7 +131,7 @@ function DecisionEmblem({ icon }: { icon: DecisionTab['icon'] }) {
     );
   }
   return (
-    <svg viewBox="0 0 80 80" width="76" height="76" aria-hidden="true">
+    <svg viewBox="0 0 80 80" width="78" height="78" aria-hidden="true">
       <path d="M40 68 C42 52 38 40 41 28" stroke="#9A6338" strokeWidth="7" strokeLinecap="round" fill="none" />
       <path d="M41 28 Q22 20 14 34" stroke="#2E7D5B" strokeWidth="7" strokeLinecap="round" fill="none" />
       <path d="M41 28 Q60 20 68 34" stroke="#2E7D5B" strokeWidth="7" strokeLinecap="round" fill="none" />
@@ -129,9 +148,9 @@ export default function LandingPage() {
   const stageRef = useRef<HTMLDivElement>(null);
   const progressRef = useRef(0);
   const [p, setP] = useState(0);
+  const [isNight, setIsNight] = useState(false);
   const [activeDecision, setActiveDecision] = useState<string>('save');
 
-  // Scroll tracking for 3D diorama
   useEffect(() => {
     let raf = 0;
     const update = () => {
@@ -157,7 +176,6 @@ export default function LandingPage() {
     };
   }, []);
 
-  // Scroll-reveal observer for lively lower sections
   useEffect(() => {
     const items = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
     if (!('IntersectionObserver' in window)) {
@@ -173,7 +191,7 @@ export default function LandingPage() {
           }
         });
       },
-      { threshold: 0.14, rootMargin: '0px 0px -40px 0px' },
+      { threshold: 0.02, rootMargin: '0px 0px 40px 0px' },
     );
     items.forEach((el) => io.observe(el));
     return () => io.disconnect();
@@ -183,16 +201,19 @@ export default function LandingPage() {
     [...LANDING_MILESTONES].reverse().find((m) => p >= m.at) ?? LANDING_MILESTONES[0];
   const riyal = Math.round(p * 1250);
   const heroCopyOpacity = 1 - clamp((p - 0.04) / 0.14);
-  const stageBadgeOpacity = clamp((p - 0.12) / 0.1);
+  const hudFadeOut = 1 - clamp((p - 0.72) / 0.08);
+  const stageBadgeOpacity = clamp((p - 0.12) / 0.1) * hudFadeOut;
+  // Cinematic transition portal kicks in smoothly at p: 0.78..1.0
+  const portalT = clamp((p - 0.78) / 0.22);
   const selectedDecision = DECISIONS.find((d) => d.id === activeDecision) ?? DECISIONS[0];
 
   const start = () => navigate('/login');
 
   return (
-    <div className="lp" dir="rtl">
+    <div className={`lp ${isNight ? 'lp-night' : 'lp-day'}`} dir="rtl">
       <style>{CSS}</style>
 
-      {/* ---------- FLOATING STORYBOOK NAVBAR ---------- */}
+      {/* ---------- SOLID CRISP STORYBOOK NAVBAR ---------- */}
       <header className="lp-nav">
         <a href="#top" className="lp-logo" aria-label="نماء">
           <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
@@ -204,18 +225,30 @@ export default function LandingPage() {
         </a>
         <nav className="lp-links">
           <a href="#decisions">قرارات القرية</a>
-          <a href="#how">كيف يعمل</a>
-          <a href="#who">لمن نماء</a>
+          <a href="#how">كيف تعمل</a>
+          <a href="#who">للطفل والأب</a>
         </nav>
-        <button className="lp-btn lp-btn-sm" onClick={start}>جرّب نماء</button>
+
+        <div className="lp-nav-actions">
+          <button
+            type="button"
+            className="lp-theme-btn"
+            onClick={() => setIsNight((v) => !v)}
+            aria-label={isNight ? 'التبديل إلى الوضع النهاري' : 'التبديل إلى الوضع الليلي'}
+          >
+            <span className="lp-theme-ico" aria-hidden="true">{isNight ? '☀️' : '🌙'}</span>
+            <span>{isNight ? 'النهار' : 'الليل'}</span>
+          </button>
+          <button className="lp-btn lp-btn-sm" onClick={start}>جرّب نماء</button>
+        </div>
       </header>
 
       {/* ---------- HERO: BLENDER 3D SCROLL-DRIVEN VILLAGE ---------- */}
       <section id="top" ref={stageRef} className="lp-stage">
         <div className="lp-sticky">
-          <LandingVillage3D progressRef={progressRef} />
+          <LandingVillage3D progressRef={progressRef} isNight={isNight} />
 
-          {/* Initial Hero Copy — sits over open upper-right sky, glides out smoothly as you scroll */}
+          {/* Initial Hero Story Card — crisp solid storybook card over open right sky */}
           <div
             className="lp-hero-copy"
             style={{
@@ -224,21 +257,24 @@ export default function LandingPage() {
               pointerEvents: heroCopyOpacity < 0.1 ? 'none' : 'auto',
             }}
           >
+            <span className="lp-hero-kicker">
+              {isNight ? '🌙 تحت سماء القمر والنجوم' : '☀️ من بذرة صغيرة إلى مملكة'}
+            </span>
             <h1>
-              كل ريال يوفّره طفلك
+              علّم طفلك قيمة المال…
               <br />
-              يبني قريته ثلاثية الأبعاد.
+              ودَعه يبني قريته بيده.
             </h1>
             <p>
-              من بذرة صغيرة تنبت مع شروق الشمس، إلى بيوت تتطوّر وسوق وطاحونة وقلعة كاملة. مرّر للأسفل وشاهد القرية تنمو أمامك.
+              في نماء، كل مصروف ومهمة وريال يُدَّخر يتحوّل إلى عالم ثلاثي الأبعاد حيّ يكبر أمام عينيه — من نبتة صغيرة، إلى بيوت تتطوّر، وسوق وطاحونة، حتى يبني قلعته الذهبية.
             </p>
             <div className="lp-cta-row">
               <button className="lp-btn" onClick={start}>ابدأ التجربة مجاناً</button>
-              <a href="#decisions" className="lp-btn lp-btn-ghost">اكتشف كيف تعمل</a>
+              <a href="#decisions" className="lp-btn lp-btn-ghost">شاهد كيف تعمل</a>
             </div>
           </div>
 
-          {/* Live Stage Story Pill (appears top-right once hero headline fades so the 3D scene breathes) */}
+          {/* Live Stage Story Pill (bottom-right so the entire upper sky, moon, sun & flag stay 100% pure!) */}
           <div
             className="lp-stage-pill"
             style={{
@@ -254,18 +290,28 @@ export default function LandingPage() {
             </div>
           </div>
 
+          {/* Interactive Camera Freedom Hint (bottom-left on desktop — fades cleanly before portal wave!) */}
+          <div
+            className="lp-cam-hint"
+            style={{ opacity: hudFadeOut * 0.94 }}
+            aria-hidden="true"
+          >
+            <span>🖱️</span>
+            <span>حرّك الماوس أو اسحب لتدوير الكاميرا</span>
+          </div>
+
           {/* Scroll cue at very top */}
           <div
             className="lp-scroll-cue"
             style={{ opacity: 1 - clamp(p / 0.08) }}
             aria-hidden="true"
           >
-            <span>مرّر للأسفل لتنمو القرية</span>
+            <span>مرّر للأسفل وشاهد القرية تنبض بالحياة</span>
             <i className="lp-scroll-arrow">↓</i>
           </div>
 
-          {/* Mobile-only compact savings strip (desktop uses the real 3D mountain billboard!) */}
-          <div className="lp-mob-meter" aria-live="polite">
+          {/* Mobile-only compact savings strip — fades out cleanly BEFORE cloud curtain rises! */}
+          <div className="lp-mob-meter" style={{ opacity: hudFadeOut }} aria-live="polite">
             <div className="lp-mob-top">
               <span>{currentMilestone.name}</span>
               <strong>{riyal.toLocaleString('ar-SA')} ريال</strong>
@@ -274,21 +320,70 @@ export default function LandingPage() {
               <i style={{ width: `${p * 100}%` }} />
             </div>
           </div>
+
+          {/* CINEMATIC RAIN + MULTI-LAYER CLOUD PORTAL CURTAIN AT THE END OF THE 3D STAGE */}
+          <div
+            className="lp-portal-rain"
+            style={{ opacity: portalT }}
+            aria-hidden="true"
+          >
+            {RAIN_DROPS.map((d) => (
+              <span
+                key={d.id}
+                className={`lp-drop lp-drop-${d.kind}`}
+                style={{
+                  left: `${d.left}%`,
+                  animationDelay: `${d.delay}s`,
+                  animationDuration: `${d.dur}s`,
+                  width: `${d.size}px`,
+                  height: `${d.size}px`,
+                  opacity: d.depth,
+                }}
+              >
+                {d.kind === 'coin' ? (isNight ? '★' : '﷼') : d.kind === 'leaf' ? '✦' : '•'}
+              </span>
+            ))}
+          </div>
+
+          <div
+            className="lp-portal-curtain"
+            style={{
+              transform: `translateY(${(1 - portalT) * 102}%)`,
+              opacity: portalT > 0.02 ? 1 : 0,
+            }}
+            aria-hidden="true"
+          >
+            <svg viewBox="0 0 1440 260" preserveAspectRatio="none" className="lp-curtain-svg">
+              <path
+                d="M0,150 C160,40 320,175 520,102 C740,22 950,165 1190,82 C1310,40 1385,76 1440,104 L1440,260 L0,260 Z"
+                fill={isNight ? '#1B345F' : '#CDEBF5'}
+                opacity="0.78"
+              />
+              <path
+                d="M0,176 C220,96 440,206 700,132 C970,58 1195,186 1440,122 L1440,260 L0,260 Z"
+                fill={isNight ? '#132749' : '#F3E8CE'}
+                opacity="0.92"
+              />
+              <path
+                d="M0,204 C290,148 580,228 880,168 C1130,118 1310,192 1440,162 L1440,260 L0,260 Z"
+                fill={isNight ? '#0B172B' : '#FBF9F2'}
+              />
+            </svg>
+          </div>
         </div>
       </section>
 
-      {/* ---------- STORYBOOK HILL WAVE TRANSITION ---------- */}
-      <div className="lp-wave-wrap" aria-hidden="true">
-        <svg viewBox="0 0 1440 110" preserveAspectRatio="none" className="lp-wave">
-          <path d="M0,45 C260,115 540,0 820,60 C1080,115 1290,28 1440,52 L1440,110 L0,110 Z" fill="#FBF9F2" />
-        </svg>
-      </div>
-
       {/* ---------- SECTION 1: INTERACTIVE VILLAGE DECISIONS ---------- */}
       <section id="decisions" className="lp-sec lp-decisions">
+        <div className="lp-bridge" data-reveal>
+          <div className="lp-bridge-pill">
+            <span>{isNight ? '✨ وصلت إلى قلب القرية تحت النجوم' : '🌱 من المشهد الحي إلى عالم نماء'}</span>
+          </div>
+        </div>
+
         <div className="lp-sec-head" data-reveal>
-          <h2>كل قرار مالي يحرّك قريتك.</h2>
-          <p>اضغط على أي قرار وشاهد كيف يتعلّم طفلك أثر اختياراته اليومية بشكل فوري وملموس.</p>
+          <h2>كل قرار مالي يحكي قصة في قريته.</h2>
+          <p>بدل النصائح النظرية، يرى طفلك نتيجة اختياره فوراً — اختر أي قرار أدناه لتجربة الأثر مباشرة.</p>
         </div>
 
         <div className="lp-dec-tabs" role="tablist" aria-label="قرارات القرية" data-reveal>
@@ -300,7 +395,14 @@ export default function LandingPage() {
                 role="tab"
                 aria-selected={active}
                 className={`lp-dec-tab ${active ? 'active' : ''}`}
-                style={active ? { background: d.accent, color: d.accent === '#13294B' || d.accent === '#2E7D5B' || d.accent === '#D9534F' ? '#FFFFFF' : '#13294B' } : undefined}
+                style={
+                  active
+                    ? {
+                        background: d.accent,
+                        color: d.accent === '#F4B63F' ? '#13294B' : '#FFFFFF',
+                      }
+                    : undefined
+                }
                 onClick={() => setActiveDecision(d.id)}
               >
                 <span>{d.label}</span>
@@ -310,38 +412,46 @@ export default function LandingPage() {
           })}
         </div>
 
-        <div
-          key={selectedDecision.id}
-          className="lp-dec-stage"
-          style={{ background: selectedDecision.tint }}
-          data-reveal
-        >
-          <div className="lp-dec-visual">
-            <div className="lp-dec-badge" style={{ background: selectedDecision.accent, color: selectedDecision.accent === '#F4B63F' ? '#13294B' : '#FFFFFF' }}>
-              {selectedDecision.reward}
-            </div>
-            <div className="lp-dec-emblem-box">
-              <DecisionEmblem icon={selectedDecision.icon} />
-            </div>
-            <div className="lp-dec-meter">
-              <div className="lp-dec-meter-head">
-                <span>تطوّر {selectedDecision.building}</span>
-                <strong>{selectedDecision.progress}٪</strong>
+        <div data-reveal>
+          <div
+            key={selectedDecision.id}
+            role="tabpanel"
+            className="lp-dec-stage"
+            style={{ background: isNight ? selectedDecision.tintNight : selectedDecision.tintDay }}
+          >
+            <div className="lp-dec-visual">
+              <div
+                className="lp-dec-badge"
+                style={{
+                  background: selectedDecision.accent,
+                  color: selectedDecision.accent === '#F4B63F' ? '#13294B' : '#FFFFFF',
+                }}
+              >
+                {selectedDecision.reward}
               </div>
-              <div className="lp-dec-track">
-                <i style={{ width: `${selectedDecision.progress}%`, background: selectedDecision.accent }} />
+              <div className="lp-dec-emblem-box">
+                <DecisionEmblem icon={selectedDecision.icon} />
+              </div>
+              <div className="lp-dec-meter">
+                <div className="lp-dec-meter-head">
+                  <span>تطوّر {selectedDecision.building}</span>
+                  <strong>{selectedDecision.progress.toLocaleString('ar-SA')}٪</strong>
+                </div>
+                <div className="lp-dec-track">
+                  <i style={{ width: `${selectedDecision.progress}%`, background: selectedDecision.accent }} />
+                </div>
               </div>
             </div>
-          </div>
 
-          <div className="lp-dec-copy">
-            <div className="lp-dec-scenario">
-              <span>مثال واقعي</span>
-              <p>{selectedDecision.example}</p>
+            <div className="lp-dec-copy">
+              <div className="lp-dec-scenario">
+                <span>موقف حقيقي داخل نماء</span>
+                <p>{selectedDecision.example}</p>
+              </div>
+              <h3>{selectedDecision.resultTitle}</h3>
+              <p className="lp-dec-desc">{selectedDecision.resultDesc}</p>
+              <button className="lp-btn lp-btn-sm" onClick={start}>جرّب هذا الدور الآن</button>
             </div>
-            <h3>{selectedDecision.resultTitle}</h3>
-            <p className="lp-dec-desc">{selectedDecision.resultDesc}</p>
-            <button className="lp-btn lp-btn-sm" onClick={start}>جرّبها داخل القرية</button>
           </div>
         </div>
       </section>
@@ -349,34 +459,34 @@ export default function LandingPage() {
       {/* ---------- SECTION 2: HOW IT WORKS (ANIMATED 3-STEP WEEKLY LOOP) ---------- */}
       <section id="how" className="lp-sec lp-how">
         <div className="lp-sec-head" data-reveal>
-          <h2>ثلاث خطوات، كل أسبوع.</h2>
-          <p>روتين عائلي بسيط يبني عادة مالية حقيقية بدون ملل أو محاضرات.</p>
+          <h2>ثلاث خطوات بسيطة، تصنع عادة لعمر كامل.</h2>
+          <p>دورة أسبوعية ممتعة تجمع الأسرة حول أهداف واضحة ومنافسة شريفة بلا تعقيد.</p>
         </div>
 
         <ol className="lp-flow">
           <li data-reveal style={{ transitionDelay: '0ms' }}>
             <div className="lp-step-top">
               <b>١</b>
-              <span className="lp-step-tag">دور ولي الأمر</span>
+              <span className="lp-step-tag">ولي الأمر يوجّه</span>
             </div>
-            <h3>تضع المهام والمصروف</h3>
-            <p>ترتيب الغرفة، المذاكرة، أو مساعدة العائلة — تحدّد لكل مهمة مكافأة نقدية أو نقاط وموعد تسليم.</p>
+            <h3>تحدّد المصروف والمهام</h3>
+            <p>ضَع مصروفاً أسبوعياً ومهاماً تناسب عمر كل طفل — مع مكافآت نقدية أو نقاط وتواريخ واضحة.</p>
           </li>
-          <li data-reveal style={{ transitionDelay: '110ms' }}>
+          <li data-reveal style={{ transitionDelay: '35ms' }}>
             <div className="lp-step-top">
               <b>٢</b>
-              <span className="lp-step-tag">دور الطفل</span>
+              <span className="lp-step-tag">الطفل يتّخذ القرار</span>
             </div>
-            <h3>ينجز ويقرّر بذكاء</h3>
-            <p>يوزّع رصيده بحرية بين الصرف اليومي، الحصالة الذكية، الاستثمار العائلي، أو مبادرات التبرع.</p>
+            <h3>ينجز ويوزّع رصيده بوعي</h3>
+            <p>يختار بنفسه كم يدّخر لحصالته، كم يستثمر في مشروع العائلة، وكم يتبرّع لمبادرات الخير.</p>
           </li>
-          <li data-reveal style={{ transitionDelay: '220ms' }}>
+          <li data-reveal style={{ transitionDelay: '70ms' }}>
             <div className="lp-step-top">
               <b>٣</b>
-              <span className="lp-step-tag">الأثر المباشر</span>
+              <span className="lp-step-tag">المكافأة الحية</span>
             </div>
-            <h3>القرية تنمو وتكبر</h3>
-            <p>مع كل قرار واعٍ تتحوّل البيوت والأبراج في القرية ثلاثية الأبعاد، ويتقدّم الطفل في دوري العائلة.</p>
+            <h3>تزدهر القرية ويتصدّر الدوري</h3>
+            <p>يكبر الحيّ وتترقّى المباني ثلاثية الأبعاد، وتتحوّل الثقافة المالية إلى شغف أسبوعي ينتظره.</p>
           </li>
         </ol>
       </section>
@@ -385,17 +495,16 @@ export default function LandingPage() {
       <section id="who" className="lp-sec lp-who">
         <div className="lp-who-col lp-kid" data-reveal style={{ transitionDelay: '0ms' }}>
           <div className="lp-who-head">
-            <h2>للطفل</h2>
-            <span className="lp-who-chip">تجربة ممتعة</span>
+            <h2>تجربة الطفل</h2>
+            <span className="lp-who-chip">متعة وتحدّي</span>
           </div>
           <ul>
-            <li>حصالات ذكية بأهداف حقيقية وموعد استحقاق</li>
-            <li>قرية ثلاثية الأبعاد تتطوّر مع كل قرار مالي</li>
-            <li>دوري عائلي أسبوعي وتحديات مع إخوته</li>
-            <li>متجر مكافآت يصرف فيه نقاط الإنجاز والعطاء</li>
+            <li>حصالات ذكية بأهداف يختارها بنفسه ومؤشّر تقدّم حي</li>
+            <li>قرية ثلاثية الأبعاد تكبر وتتحسّن مع كل قرار مالي ناجح</li>
+            <li>دوري عائلي أسبوعي يجمع الإخوة في منافسة إيجابية</li>
+            <li>متجر مكافآت يستبدل فيه نقاطه بجوائز عائلية حقيقية</li>
           </ul>
 
-          {/* Animated mini storybook preview card */}
           <div className="lp-mini-card">
             <div className="lp-mini-row">
               <strong>حصالة الدراجة الجديدة</strong>
@@ -405,37 +514,36 @@ export default function LandingPage() {
               <i style={{ width: '75%' }} />
             </div>
             <div className="lp-mini-podium">
-              <span className="lp-podium-1">١. سالم — ٩٢ نقطة</span>
-              <span className="lp-podium-2">٢. خالد — ٨٤ نقطة</span>
+              <span className="lp-podium-1">🥇 سالم — ٩٢ نقطة</span>
+              <span className="lp-podium-2">🥈 خالد — ٨٤ نقطة</span>
             </div>
           </div>
         </div>
 
-        <div className="lp-who-col lp-parent" data-reveal style={{ transitionDelay: '120ms' }}>
+        <div className="lp-who-col lp-parent" data-reveal style={{ transitionDelay: '70ms' }}>
           <div className="lp-who-head">
-            <h2>لولي الأمر</h2>
-            <span className="lp-who-chip lp-chip-gold">إشراف كامل</span>
+            <h2>لوحة ولي الأمر</h2>
+            <span className="lp-who-chip lp-chip-gold">طمأنينة وإشراف</span>
           </div>
           <ul>
-            <li>تحويل المصروف ومتابعة كل عملية بلحظتها</li>
-            <li>إنشاء مهام ومشاريع استثمارية عائلية مخصّصة</li>
-            <li>مستشار ذكي يقترح مهاماً تناسب عمر كل طفل</li>
-            <li>تقارير شهرية واضحة للادخار والصرف والتبرع</li>
+            <li>تحويل المصروف ومتابعة كل عملية لحظة بلحظة</li>
+            <li>إنشاء مهام ومشاريع استثمار عائلية بعوائد تعليمية</li>
+            <li>مستشار ذكي يقترح مهاماً ونصائح تربوية حسب العمر</li>
+            <li>ملخّصات شهرية تكشف توازن الادخار والصرف والعطاء</li>
           </ul>
 
-          {/* Animated mini AI coach card */}
           <div className="lp-mini-card lp-mini-coach">
             <div className="lp-mini-row">
-              <strong>اقتراح المستشار الذكي</strong>
+              <strong>توصية المستشار الذكي</strong>
               <span className="lp-mini-tag">لعمر ١٠ سنوات</span>
             </div>
             <p className="lp-coach-quote">
-              "جرّب تحدي ادخار ٢٠٪ من مصروف هذا الأسبوع مع مكافأة مضاعفة للقلعة."
+              «تحدّي الأسبوع: ادخار ٢٠٪ من المصروف مقابل ترقية فورية لبرج القلعة.»
             </p>
             <div className="lp-coach-bars">
               <span>ادخار ٥٢٪</span>
               <span>استثمار ٢٨٪</span>
-              <span>تبرع ٢٠٪</span>
+              <span>عطاء ٢٠٪</span>
             </div>
           </div>
         </div>
@@ -444,16 +552,16 @@ export default function LandingPage() {
       {/* ---------- SECTION 4: SAFE SANDBOX HIGHLIGHTS ---------- */}
       <section className="lp-sec lp-sandbox-strip" data-reveal>
         <div className="lp-sand-item">
-          <strong>بدون تسجيل حساب</strong>
-          <p>ادخل فوراً بحساب ولي أمر أو ابن تجريبي واستكشف كل الصفحات.</p>
+          <strong>دخول فوري بدون تسجيل</strong>
+          <p>استعرض لوحة الأب والابن والقرية والدوري بضغطة واحدة وببيانات جاهزة.</p>
         </div>
         <div className="lp-sand-item">
-          <strong>بيئة معزولة لك وحدك</strong>
-          <p>تعديلاتك محفوظة على متصفحك فقط ولا تتعارض مع أي زائر آخر.</p>
+          <strong>نسخة معزولة لك وحدك</strong>
+          <p>كل تجربة تجريها محفوظة داخل متصفحك فقط دون أي تداخل مع زوار آخرين.</p>
         </div>
         <div className="lp-sand-item">
-          <strong>إعادة ضبط بضغطة واحدة</strong>
-          <p>جرّب المهام والدوري والتحويلات بحرية وأعِد البيانات الأصلية متى شئت.</p>
+          <strong>إعادة ضبط بضغطة زر</strong>
+          <p>جرّب التحويلات والمهام وإنهاء الدوري بحرية، ثم أعد الديمو لحالته الأصلية فوراً.</p>
         </div>
       </section>
 
@@ -462,17 +570,17 @@ export default function LandingPage() {
         <div className="lp-final">
           <div className="lp-float-coin lp-fc-1" aria-hidden="true">﷼</div>
           <div className="lp-float-coin lp-fc-2" aria-hidden="true">★</div>
-          <h2>ابدأ القرية الأولى اليوم.</h2>
-          <p>جرّب نماء الآن بحساب أب وابن تجريبيين، وشاهد الفرق في دقائق.</p>
+          <h2>ازرع البذرة الأولى اليوم.</h2>
+          <p>دقيقتان في النسخة التجريبية تكفي لترى كيف تتحوّل إدارة المصروف إلى مغامرة يحبها أطفالك.</p>
           <div className="lp-final-actions">
-            <button className="lp-btn lp-btn-light" onClick={start}>ادخل التجربة الآن</button>
-            <a href="#top" className="lp-btn lp-btn-outline">شاهد بناء القرية من جديد ↑</a>
+            <button className="lp-btn lp-btn-light" onClick={start}>ابدأ التجربة الآن</button>
+            <a href="#top" className="lp-btn lp-btn-outline">شاهد القرية ثلاثية الأبعاد ↑</a>
           </div>
         </div>
       </section>
 
       <footer className="lp-foot">
-        <span>© {new Date().getFullYear()} نماء — فريق GOTL</span>
+        <span>© {new Date().getFullYear()} نماء — فريق GOTL • تعليم مالي تفاعلي للجيل القادم</span>
       </footer>
     </div>
   );
@@ -486,12 +594,32 @@ const CSS = `
   --coin:#F4B63F;
   --sand:#F7E7C6;
   --coral:#D9534F;
-  --cream:#FBF9F2;
-  background:var(--cream);
-  color:var(--ink);
+  --bg:#FBF9F2;
+  --surface:#FFFFFF;
+  --surface-alt:#FFF6E0;
+  --surface-kid:#CDEBF5;
+  --text:#13294B;
+  --text-muted:#304B6D;
+  --border:#13294B;
+  --shadow:#13294B;
+  background:var(--bg);
+  color:var(--text);
   min-height:100vh;
   overflow-x:clip;
+  transition:background .45s ease, color .45s ease;
 }
+
+.lp.lp-night{
+  --bg:#0B172B;
+  --surface:#132544;
+  --surface-alt:#182C4F;
+  --surface-kid:#122E49;
+  --text:#F8FAFC;
+  --text-muted:#B8CBE6;
+  --border:#F4B63F;
+  --shadow:#040A16;
+}
+
 .lp, .lp *{font-family:'IBM Plex Sans Arabic',system-ui,sans-serif !important}
 .lp h1,.lp h2,.lp h3,.lp .lp-logo,.lp b,.lp .lp-stage-pill strong,.lp .lp-mob-top strong,.lp .lp-dec-meter-head strong{
   font-family:'Lalezar','IBM Plex Sans Arabic',sans-serif !important;
@@ -499,78 +627,111 @@ const CSS = `
   letter-spacing:0;
 }
 
-/* Navbar */
+/* SOLID CRISP NAVBAR — zero ugly wash-out transparency */
 .lp-nav{
-  position:fixed;inset:16px 16px auto 16px;z-index:60;
-  display:flex;align-items:center;gap:24px;
-  padding:10px 14px 10px 20px;
-  background:#ffffffeb;backdrop-filter:blur(10px);
-  border:3px solid var(--ink);border-radius:18px;
-  box-shadow:4px 4px 0 var(--ink);
+  position:fixed;inset:14px 16px auto 16px;z-index:60;
+  display:flex;align-items:center;gap:20px;
+  padding:10px 14px 10px 18px;
+  background:var(--surface);
+  border:3px solid var(--border);border-radius:18px;
+  box-shadow:5px 5px 0 var(--shadow);
   max-width:1120px;margin:0 auto;
+  transition:background .35s, border-color .35s, box-shadow .35s;
 }
-.lp-logo{display:flex;align-items:center;gap:9px;font-size:28px;color:var(--ink);text-decoration:none;line-height:1}
+.lp-logo{display:flex;align-items:center;gap:9px;font-size:28px;color:var(--text);text-decoration:none;line-height:1}
 .lp-links{display:flex;gap:22px;margin-inline-start:auto}
-.lp-links a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;transition:color .15s}
-.lp-links a:hover{color:var(--palm);text-decoration:underline;text-underline-offset:6px}
+.lp-links a{color:var(--text);text-decoration:none;font-weight:700;font-size:15px;transition:color .15s}
+.lp-links a:hover{color:var(--coin);text-decoration:underline;text-underline-offset:6px}
+.lp-nav-actions{display:flex;align-items:center;gap:10px}
+
+.lp-theme-btn{
+  display:inline-flex;align-items:center;gap:7px;
+  background:var(--bg);color:var(--text);
+  border:2.5px solid var(--border);border-radius:12px;
+  padding:7px 14px;font-size:14px;font-weight:700;cursor:pointer;
+  box-shadow:3px 3px 0 var(--shadow);
+  transition:transform .14s, box-shadow .14s, background .25s;
+}
+.lp-theme-btn:hover{transform:translate(-1px,-2px);box-shadow:4px 5px 0 var(--shadow)}
+.lp-theme-btn:active{transform:translate(1px,1px);box-shadow:1px 1px 0 var(--shadow)}
+.lp-theme-ico{font-size:16px;line-height:1}
 
 /* Storybook Buttons */
 .lp-btn{
-  background:var(--coin);color:var(--ink);
-  border:3px solid var(--ink);border-radius:14px;
+  background:var(--coin);color:#13294B;
+  border:3px solid var(--border);border-radius:14px;
   padding:13px 26px;font-size:17px;font-weight:700;cursor:pointer;
-  box-shadow:4px 4px 0 var(--ink);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  box-shadow:4px 4px 0 var(--shadow);text-decoration:none;
+  display:inline-flex;align-items:center;justify-content:center;gap:8px;
   transition:transform .14s cubic-bezier(.3,1.5,.5,1), box-shadow .14s;
 }
-.lp-btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
-.lp-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
-.lp-btn:focus-visible,.lp a:focus-visible{outline:3px solid var(--palm);outline-offset:3px}
-.lp-btn-sm{padding:8px 18px;font-size:15px;box-shadow:3px 3px 0 var(--ink)}
-.lp-btn-ghost{background:#ffffffea;color:var(--ink)}
-.lp-btn-light{background:#fff;color:var(--ink)}
-.lp-btn-outline{background:transparent;color:#fff;border-color:#fff;box-shadow:4px 4px 0 rgba(19,41,75,.35)}
-.lp-btn-outline:hover{background:rgba(255,255,255,.12);box-shadow:6px 6px 0 rgba(19,41,75,.45)}
+.lp-btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--shadow)}
+.lp-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--shadow)}
+.lp-btn:focus-visible,.lp a:focus-visible,.lp-theme-btn:focus-visible{outline:3px solid var(--palm);outline-offset:3px}
+.lp-btn-sm{padding:8px 18px;font-size:15px;box-shadow:3px 3px 0 var(--shadow)}
+.lp-btn-ghost{background:var(--surface);color:var(--text)}
+.lp-btn-light{background:#fff;color:#13294B;border-color:#13294B}
+.lp-btn-outline{background:transparent;color:#fff;border-color:#fff;box-shadow:4px 4px 0 rgba(4,10,22,.4)}
+.lp-btn-outline:hover{background:rgba(255,255,255,.14)}
 
 /* 3D Scroll Hero Stage */
-.lp-stage{height:440vh;position:relative}
-.lp-sticky{position:sticky;top:0;height:100vh;overflow:hidden;background:#647EA8}
-.lp-canvas-wrap{position:absolute;inset:0;width:100%;height:100%}
+.lp-stage{height:460vh;position:relative}
+.lp-sticky{position:sticky;top:0;height:100vh;overflow:hidden;background:#0D1C36}
+.lp-canvas-wrap{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}
+.lp-canvas-wrap.is-dragging{cursor:grabbing}
 
 .lp-hero-copy{
-  position:absolute;top:106px;right:max(24px,calc(50% - 560px));
+  position:absolute;top:102px;right:max(24px,calc(50% - 560px));
   max-width:500px;z-index:20;
-  background:rgba(255,253,247,.84);backdrop-filter:blur(10px);
-  border:3px solid var(--ink);border-radius:24px;
-  padding:24px 26px;box-shadow:6px 6px 0 var(--ink);
-  transition:opacity .2s ease-out;
+  background:var(--surface);
+  border:3px solid var(--border);border-radius:24px;
+  padding:22px 26px 24px;box-shadow:7px 7px 0 var(--shadow);
+  transition:opacity .2s ease-out, background .35s, border-color .35s;
 }
-.lp-hero-copy h1{font-size:clamp(34px,4.2vw,54px);line-height:1.18;margin:0 0 12px;color:var(--ink)}
-.lp-hero-copy p{font-size:clamp(15px,1.25vw,17px);line-height:1.75;margin:0 0 20px;font-weight:500;color:#223a5e}
+.lp-hero-kicker{
+  display:inline-block;margin-bottom:10px;
+  background:var(--sand);color:#13294B;
+  border:2px solid #13294B;border-radius:99px;
+  padding:4px 13px;font-size:13px;font-weight:700;
+}
+.lp-night .lp-hero-kicker{background:#1D355C;color:#FFD86B;border-color:#F4B63F}
+.lp-hero-copy h1{font-size:clamp(34px,4vw,52px);line-height:1.18;margin:0 0 12px;color:var(--text)}
+.lp-hero-copy p{font-size:clamp(15px,1.2vw,16.5px);line-height:1.78;margin:0 0 20px;font-weight:500;color:var(--text-muted)}
 .lp-cta-row{display:flex;flex-wrap:wrap;gap:12px}
 
 .lp-stage-pill{
-  position:absolute;top:98px;right:max(24px,calc(50% - 560px));z-index:20;
+  position:absolute;bottom:22px;right:24px;z-index:20;
   display:flex;align-items:center;gap:12px;
-  background:#ffffffeb;backdrop-filter:blur(10px);
-  border:3px solid var(--ink);border-radius:18px;
-  padding:10px 18px;box-shadow:4px 4px 0 var(--ink);
-  pointer-events:none;transition:opacity .25s, transform .25s;
+  background:var(--surface);
+  border:3px solid var(--border);border-radius:18px;
+  padding:10px 18px;box-shadow:4px 4px 0 var(--shadow);
+  pointer-events:none;transition:opacity .25s, transform .25s, background .35s;
 }
 .lp-stage-dot{
   width:14px;height:14px;border-radius:50%;background:var(--palm);
-  border:2.5px solid var(--ink);flex-shrink:0;
-  box-shadow:0 0 0 4px rgba(46,125,91,.22);
+  border:2.5px solid var(--border);flex-shrink:0;
+  box-shadow:0 0 0 4px rgba(46,125,91,.28);
 }
-.lp-stage-pill strong{display:block;font-size:24px;line-height:1.1;color:var(--ink)}
-.lp-stage-pill small{display:block;font-size:13px;font-weight:600;color:#2c4d6e}
+.lp-stage-pill strong{display:block;font-size:24px;line-height:1.1;color:var(--text)}
+.lp-stage-pill small{display:block;font-size:13px;font-weight:600;color:var(--text-muted)}
+
+.lp-cam-hint{
+  position:absolute;bottom:18px;left:18px;z-index:20;
+  display:inline-flex;align-items:center;gap:7px;
+  background:#13294B;color:#FFFDF7;
+  border:2.5px solid #F4B63F;border-radius:99px;
+  padding:6px 14px;font-size:12px;font-weight:700;
+  box-shadow:3px 3px 0 rgba(4,10,22,.45);pointer-events:none;
+  transition:opacity .25s;
+}
 
 .lp-scroll-cue{
-  position:absolute;bottom:24px;left:50%;transform:translateX(-50%);z-index:20;
+  position:absolute;bottom:22px;left:50%;transform:translateX(-50%);z-index:20;
   display:flex;align-items:center;gap:10px;
-  background:#13294Be6;color:#FFFDF7;
-  padding:10px 20px;border-radius:99px;border:2.5px solid #F4B63F;
+  background:#13294B;color:#FFFDF7;
+  padding:10px 22px;border-radius:99px;border:2.5px solid #F4B63F;
   font-size:14px;font-weight:700;pointer-events:none;
-  box-shadow:0 8px 24px rgba(19,41,75,.28);
+  box-shadow:0 8px 24px rgba(4,10,22,.35);
   transition:opacity .25s;
 }
 .lp-scroll-arrow{
@@ -581,55 +742,96 @@ const CSS = `
 
 .lp-mob-meter{display:none}
 
-/* Wave Transition */
-.lp-wave-wrap{position:relative;margin-top:-72px;z-index:15;line-height:0;pointer-events:none}
-.lp-wave{width:100%;height:74px;display:block}
+/* CINEMATIC GOLDEN COIN / LEAF RAIN + PARALLAX CLOUD PORTAL TRANSITION */
+.lp-portal-rain{
+  position:absolute;inset:0;z-index:24;pointer-events:none;overflow:hidden;
+  transition:opacity .2s linear;
+}
+.lp-drop{
+  position:absolute;top:-42px;display:grid;place-items:center;
+  font-weight:800;border-radius:50%;
+  animation:lpRainFall linear infinite;
+}
+.lp-drop-coin{
+  background:#F4B63F;color:#13294B;border:2px solid #13294B;
+  font-size:13px;box-shadow:0 4px 12px rgba(244,182,63,.55);
+}
+.lp-drop-leaf{
+  background:#36B37E;color:#FFFDF7;border:2px solid #13294B;
+  font-size:11px;border-radius:60% 0 60% 0;
+}
+.lp-drop-spark{
+  background:#FFF5C2;color:#F4B63F;font-size:16px;
+  box-shadow:0 0 12px #FFD86B;
+}
+@keyframes lpRainFall{
+  0%{transform:translateY(-40px) rotate(0deg) scale(.85);opacity:0}
+  15%{opacity:1}
+  85%{opacity:1}
+  100%{transform:translateY(108vh) rotate(260deg) scale(1.05);opacity:0}
+}
+
+.lp-portal-curtain{
+  position:absolute;left:0;right:0;bottom:-2px;z-index:26;pointer-events:none;
+  line-height:0;will-change:transform;
+}
+.lp-curtain-svg{width:100%;height:260px;display:block}
+
+/* Storybook Bridge Pill (nested cleanly inside #decisions so anchor jump NEVER clips behind navbar!) */
+.lp-bridge{display:flex;justify-content:flex-start;margin-bottom:22px;position:relative;z-index:10}
+.lp-bridge-pill{
+  background:var(--surface);color:var(--text);
+  border:3px solid var(--border);border-radius:99px;
+  padding:8px 20px;font-size:14px;font-weight:700;
+  box-shadow:4px 4px 0 var(--shadow);
+}
 
 /* Shared Section Layout + Scroll Reveal Motion */
-.lp-sec{max-width:1120px;margin:0 auto;padding:88px 24px;scroll-margin-top:96px}
-.lp-sec-head{margin-bottom:40px}
-.lp h2{font-size:clamp(34px,4.2vw,54px);line-height:1.18;margin:0 0 12px;color:var(--ink)}
-.lp-sec-head p{font-size:18px;line-height:1.75;color:#304b6d;margin:0;max-width:56ch;font-weight:500}
+.lp-sec{max-width:1120px;margin:0 auto;padding:56px 24px 74px;scroll-margin-top:108px}
+.lp-sec-head{margin-bottom:38px}
+.lp h2{font-size:clamp(34px,4.2vw,52px);line-height:1.18;margin:0 0 12px;color:var(--text)}
+.lp-sec-head p{font-size:18px;line-height:1.78;color:var(--text-muted);margin:0;max-width:58ch;font-weight:500}
 
 [data-reveal]{
   opacity:0;
-  transform:translateY(28px) scale(.985);
-  transition:opacity .65s cubic-bezier(.22,1,.36,1), transform .65s cubic-bezier(.22,1,.36,1);
+  transform:translateY(16px) scale(.992);
+  transition:opacity .30s cubic-bezier(.22,1,.36,1), transform .30s cubic-bezier(.22,1,.36,1);
 }
 [data-reveal].is-in{opacity:1;transform:translateY(0) scale(1)}
 
 /* Section 1: Interactive Decision Explorer */
 .lp-dec-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
 .lp-dec-tab{
-  background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:18px;
+  background:var(--surface);color:var(--text);
+  border:3px solid var(--border);border-radius:18px;
   padding:16px 14px;text-align:right;cursor:pointer;
-  box-shadow:4px 4px 0 var(--ink);
+  box-shadow:4px 4px 0 var(--shadow);
   transition:transform .16s cubic-bezier(.3,1.5,.5,1), box-shadow .16s, background .2s;
 }
-.lp-dec-tab:hover{transform:translate(-2px,-3px);box-shadow:6px 6px 0 var(--ink)}
+.lp-dec-tab:hover{transform:translate(-2px,-3px);box-shadow:6px 6px 0 var(--shadow)}
 .lp-dec-tab span{display:block;font-size:20px;font-weight:700;margin-bottom:2px}
-.lp-dec-tab small{display:block;font-size:13px;opacity:.8;font-weight:600}
-.lp-dec-tab.active{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
+.lp-dec-tab small{display:block;font-size:13px;opacity:.85;font-weight:600}
+.lp-dec-tab.active{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--shadow)}
 
 .lp-dec-stage{
   display:grid;grid-template-columns:.92fr 1.08fr;gap:32px;align-items:center;
-  border:3px solid var(--ink);border-radius:28px;padding:34px;
-  box-shadow:8px 8px 0 var(--ink);
+  border:3px solid var(--border);border-radius:28px;padding:34px;
+  box-shadow:8px 8px 0 var(--shadow);
   animation:lpStagePop .38s cubic-bezier(.22,1,.36,1);
 }
 @keyframes lpStagePop{from{opacity:.4;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
 
 .lp-dec-visual{
-  background:#fff;border:3px solid var(--ink);border-radius:22px;padding:24px;
-  box-shadow:5px 5px 0 var(--ink);display:grid;gap:18px;justify-items:center;
+  background:var(--surface);border:3px solid var(--border);border-radius:22px;padding:24px;
+  box-shadow:5px 5px 0 var(--shadow);display:grid;gap:18px;justify-items:center;
 }
 .lp-dec-badge{
-  padding:6px 16px;border-radius:99px;border:2.5px solid var(--ink);
-  font-weight:700;font-size:14px;box-shadow:2px 2px 0 var(--ink);
+  padding:6px 16px;border-radius:99px;border:2.5px solid var(--border);
+  font-weight:700;font-size:14px;box-shadow:2px 2px 0 var(--shadow);
 }
 .lp-dec-emblem-box{
-  width:116px;height:116px;border-radius:26px;background:var(--cream);
-  border:3px solid var(--ink);display:grid;place-items:center;
+  width:118px;height:118px;border-radius:26px;background:var(--bg);
+  border:3px solid var(--border);display:grid;place-items:center;
   animation:lpBob 3.4s ease-in-out infinite;
 }
 @keyframes lpBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
@@ -639,151 +841,166 @@ const CSS = `
 .lp-dec-meter{width:100%}
 .lp-dec-meter-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font-size:14px;font-weight:700}
 .lp-dec-meter-head strong{font-size:24px;color:var(--palm)}
-.lp-dec-track{height:16px;background:var(--sand);border:2.5px solid var(--ink);border-radius:99px;overflow:hidden}
+.lp-night .lp-dec-meter-head strong{color:#6EE7B7}
+.lp-dec-track{height:16px;background:var(--sand);border:2.5px solid var(--border);border-radius:99px;overflow:hidden}
+.lp-night .lp-dec-track{background:#0A1527}
 .lp-dec-track i{display:block;height:100%;border-radius:99px;transition:width .55s cubic-bezier(.22,1,.36,1)}
 
 .lp-dec-scenario{
-  background:#fff;border:2.5px dashed var(--ink);border-radius:16px;padding:12px 16px;margin-bottom:18px;
+  background:var(--surface);border:2.5px dashed var(--border);border-radius:16px;padding:13px 16px;margin-bottom:18px;
 }
 .lp-dec-scenario span{
-  display:inline-block;background:var(--coin);color:var(--ink);font-size:12px;font-weight:700;
-  padding:2px 10px;border-radius:99px;border:2px solid var(--ink);margin-bottom:6px;
+  display:inline-block;background:var(--coin);color:#13294B;font-size:12px;font-weight:700;
+  padding:2px 10px;border-radius:99px;border:2px solid #13294B;margin-bottom:6px;
 }
-.lp-dec-scenario p{margin:0;font-size:15px;font-weight:600;color:var(--ink)}
-.lp-dec-copy h3{font-size:clamp(26px,2.8vw,34px);line-height:1.25;margin:0 0 10px}
-.lp-dec-desc{font-size:17px;line-height:1.8;margin:0 0 22px;color:#294162;font-weight:500}
+.lp-dec-scenario p{margin:0;font-size:15.5px;font-weight:600;color:var(--text)}
+.lp-dec-copy h3{font-size:clamp(26px,2.8vw,34px);line-height:1.25;margin:0 0 10px;color:var(--text)}
+.lp-dec-desc{font-size:17px;line-height:1.82;margin:0 0 22px;color:var(--text-muted);font-weight:500}
 
 /* Section 2: 3-Step Flow */
-.lp-how{padding-top:44px}
-.lp-flow{
-  list-style:none;padding:0;margin:0;
-  display:grid;grid-template-columns:repeat(3,1fr);gap:22px;
-}
+.lp-how{padding-top:42px}
+.lp-flow{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
 .lp-flow li{
-  background:#fff;border:3px solid var(--ink);border-radius:24px;padding:28px;
-  box-shadow:6px 6px 0 var(--ink);position:relative;
-  transition:transform .2s cubic-bezier(.3,1.5,.5,1), box-shadow .2s, opacity .65s, transform .65s;
+  background:var(--surface);border:3px solid var(--border);border-radius:24px;padding:28px;
+  box-shadow:6px 6px 0 var(--shadow);position:relative;
+  transition:transform .2s cubic-bezier(.3,1.5,.5,1), box-shadow .2s, opacity .30s;
 }
-.lp-flow li:hover{transform:translate(-3px,-5px) !important;box-shadow:9px 9px 0 var(--ink)}
+.lp-flow li:hover{transform:translate(-3px,-5px) !important;box-shadow:9px 9px 0 var(--shadow)}
 .lp-step-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
 .lp-flow b{
   display:inline-grid;place-items:center;width:54px;height:54px;border-radius:50%;
-  background:var(--coin);border:3px solid var(--ink);font-size:28px;line-height:1;
-  box-shadow:3px 3px 0 var(--ink);
+  background:var(--coin);color:#13294B;border:3px solid var(--border);font-size:28px;line-height:1;
+  box-shadow:3px 3px 0 var(--shadow);
 }
 .lp-step-tag{
-  background:var(--sky);color:var(--ink);border:2px solid var(--ink);
-  border-radius:99px;padding:4px 12px;font-size:12px;font-weight:700;
+  background:var(--sky);color:#13294B;border:2px solid #13294B;
+  border-radius:99px;padding:4px 12px;font-size:12px;font-weight:700;white-space:nowrap;flex-shrink:0;
 }
-.lp-flow h3{font-size:27px;margin:0 0 10px;line-height:1.25}
-.lp-flow p{font-size:16px;line-height:1.8;margin:0;color:#304b6d;font-weight:500}
+.lp-night .lp-step-tag{background:#1D355C;color:#DCE8FF;border-color:#F4B63F}
+.lp-flow h3{font-size:27px;margin:0 0 10px;line-height:1.25;color:var(--text)}
+.lp-flow p{font-size:16px;line-height:1.8;margin:0;color:var(--text-muted);font-weight:500}
 
-/* Section 3: Who Showcase with Mini Interactive Widgets */
+/* Section 3: Who Showcase */
 .lp-who{display:grid;grid-template-columns:1fr 1fr;gap:28px;padding-top:32px}
 .lp-who-col{
-  border:3px solid var(--ink);border-radius:28px;padding:34px;
-  box-shadow:8px 8px 0 var(--ink);display:flex;flex-direction:column;
+  border:3px solid var(--border);border-radius:28px;padding:34px;
+  box-shadow:8px 8px 0 var(--shadow);display:flex;flex-direction:column;
 }
-.lp-kid{background:var(--sky)}
-.lp-parent{background:#FFF6E0}
+.lp-kid{background:var(--surface-kid)}
+.lp-parent{background:var(--surface-alt)}
 .lp-who-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
 .lp-who-head h2{margin:0}
 .lp-who-chip{
-  background:#fff;border:2.5px solid var(--ink);border-radius:99px;
-  padding:5px 14px;font-size:13px;font-weight:700;box-shadow:2px 2px 0 var(--ink);
+  background:var(--surface);color:var(--text);border:2.5px solid var(--border);border-radius:99px;
+  padding:5px 14px;font-size:13px;font-weight:700;box-shadow:2px 2px 0 var(--shadow);
+  white-space:nowrap;flex-shrink:0;
 }
-.lp-chip-gold{background:var(--coin)}
+.lp-chip-gold{background:var(--coin);color:#13294B;border-color:#13294B}
 .lp-who-col ul{margin:0 0 24px;padding:0;list-style:none;display:grid;gap:13px}
-.lp-who-col li{font-size:17px;font-weight:600;line-height:1.6;padding-inline-start:28px;position:relative}
+.lp-who-col li{font-size:17px;font-weight:600;line-height:1.65;padding-inline-start:28px;position:relative;color:var(--text)}
 .lp-who-col li::before{
   content:'';position:absolute;right:0;top:8px;width:14px;height:14px;
-  border-radius:50%;background:var(--coin);border:2.5px solid var(--ink);
+  border-radius:50%;background:var(--coin);border:2.5px solid var(--border);
 }
 
 .lp-mini-card{
-  margin-top:auto;background:#fff;border:3px solid var(--ink);border-radius:20px;
-  padding:18px 20px;box-shadow:4px 4px 0 var(--ink);
+  margin-top:auto;background:var(--surface);border:3px solid var(--border);border-radius:20px;
+  padding:18px 20px;box-shadow:4px 4px 0 var(--shadow);
 }
-.lp-mini-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:15px}
+.lp-mini-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:15px;color:var(--text)}
 .lp-mini-val{color:var(--palm);font-weight:700;font-size:14px}
-.lp-mini-tag{background:var(--sky);border:2px solid var(--ink);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700}
-.lp-mini-track{height:14px;background:var(--sand);border:2px solid var(--ink);border-radius:99px;overflow:hidden;margin-bottom:12px}
+.lp-night .lp-mini-val{color:#6EE7B7}
+.lp-mini-tag{background:var(--sky);color:#13294B;border:2px solid #13294B;border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700;white-space:nowrap;flex-shrink:0}
+.lp-night .lp-mini-tag{background:#1D355C;color:#FFD86B;border-color:#F4B63F}
+.lp-mini-track{height:14px;background:var(--sand);border:2px solid var(--border);border-radius:99px;overflow:hidden;margin-bottom:12px}
+.lp-night .lp-mini-track{background:#091426}
 .lp-mini-track i{display:block;height:100%;background:linear-gradient(90deg,#2E7D5B,#F4B63F);border-radius:99px}
-.lp-mini-podium{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700}
-.lp-podium-1{background:#FFF3CC;border:2px solid var(--ink);border-radius:10px;padding:4px 10px}
-.lp-podium-2{background:#F1F5F9;border:2px solid var(--ink);border-radius:10px;padding:4px 10px}
-.lp-coach-quote{margin:0 0 12px;font-size:14px;line-height:1.7;color:#274060;font-weight:600}
-.lp-coach-bars{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700}
-.lp-coach-bars span{background:#E6F5ED;border:2px solid var(--ink);border-radius:99px;padding:3px 10px}
+.lp-mini-podium{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700;color:#13294B}
+.lp-podium-1{background:#FFF3CC;border:2px solid #13294B;border-radius:10px;padding:4px 10px}
+.lp-podium-2{background:#E8EEF6;border:2px solid #13294B;border-radius:10px;padding:4px 10px}
+.lp-coach-quote{margin:0 0 12px;font-size:14.5px;line-height:1.75;color:var(--text-muted);font-weight:600}
+.lp-coach-bars{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700;color:#13294B}
+.lp-coach-bars span{background:#D9F4E5;border:2px solid #13294B;border-radius:99px;padding:3px 10px}
 
 /* Section 4: Safe Sandbox Strip */
-.lp-sandbox-strip{
-  padding-top:20px;padding-bottom:24px;
-  display:grid;grid-template-columns:repeat(3,1fr);gap:18px;
-}
+.lp-sandbox-strip{padding-top:20px;padding-bottom:24px;display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
 .lp-sand-item{
-  background:#fff;border:3px solid var(--ink);border-radius:20px;padding:20px 22px;
-  box-shadow:5px 5px 0 var(--ink);
+  background:var(--surface);border:3px solid var(--border);border-radius:20px;padding:22px 24px;
+  box-shadow:5px 5px 0 var(--shadow);
 }
-.lp-sand-item strong{display:block;font-size:18px;margin-bottom:6px;color:var(--ink)}
-.lp-sand-item p{margin:0;font-size:15px;line-height:1.7;color:#355174;font-weight:500}
+.lp-sand-item strong{display:block;font-size:18px;margin-bottom:6px;color:var(--text)}
+.lp-sand-item p{margin:0;font-size:15px;line-height:1.72;color:var(--text-muted);font-weight:500}
 
 /* Section 5: Final CTA */
 .lp-final-wrap{padding-top:36px;padding-bottom:60px}
 .lp-final{
   position:relative;overflow:hidden;text-align:center;
   background:var(--palm);color:#fff;
-  border:3px solid var(--ink);border-radius:32px;
-  padding:74px 28px;box-shadow:9px 9px 0 var(--ink);
+  border:3px solid var(--border);border-radius:32px;
+  padding:74px 28px;box-shadow:9px 9px 0 var(--shadow);
 }
+.lp-night .lp-final{background:linear-gradient(135deg,#13373A 0%,#1A4D45 100%)}
 .lp-final h2{color:#fff;margin-bottom:10px}
 .lp-final p{font-size:19px;margin:0 0 28px;opacity:.95;font-weight:500}
 .lp-final-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
 
 .lp-float-coin{
   position:absolute;width:62px;height:62px;border-radius:50%;
-  background:var(--coin);color:var(--ink);border:3px solid var(--ink);
+  background:var(--coin);color:#13294B;border:3px solid #13294B;
   display:grid;place-items:center;font-size:28px;font-weight:700;
-  box-shadow:4px 4px 0 var(--ink);pointer-events:none;
+  box-shadow:4px 4px 0 #13294B;pointer-events:none;
   animation:lpBob 3.6s ease-in-out infinite;
 }
 .lp-fc-1{top:26px;right:40px}
 .lp-fc-2{bottom:26px;left:44px;animation-delay:1.2s}
 
-.lp-foot{text-align:center;padding:24px 20px 36px;font-size:14px;font-weight:600;color:#415c7e}
+.lp-foot{text-align:center;padding:24px 20px 36px;font-size:14px;font-weight:600;color:var(--text-muted)}
 
 /* Mobile Responsive */
 @media (max-width:900px){
-  .lp-links{display:none}
-  .lp-nav{gap:12px}
+  .lp-links,.lp-cam-hint{display:none}
+  .lp-nav{gap:10px;padding:8px 12px}
+  .lp-nav-actions{margin-inline-start:auto;gap:8px}
+  .lp-theme-btn{padding:6px 10px;font-size:13px}
+  .lp-btn-sm{padding:7px 14px;font-size:14px}
   .lp-hero-copy{
-    top:88px;right:16px;left:16px;max-width:none;padding:18px 20px;
+    top:80px;right:14px;left:14px;max-width:none;
+    padding:14px 16px 15px;border-radius:20px;box-shadow:5px 5px 0 var(--shadow);
   }
-  .lp-hero-copy p{font-size:14px;margin-bottom:14px}
-  .lp-stage-pill{top:88px;right:16px;padding:8px 14px}
-  .lp-stage-pill strong{font-size:20px}
-  .lp-scroll-cue{bottom:108px;font-size:13px;padding:8px 16px}
+  .lp-hero-kicker{font-size:11.5px;padding:3px 10px;margin-bottom:6px}
+  .lp-hero-copy h1{font-size:27px;line-height:1.15;margin-bottom:6px}
+  .lp-hero-copy p{font-size:13px;line-height:1.58;margin-bottom:12px}
+  .lp-cta-row{gap:8px;flex-wrap:nowrap}
+  .lp-hero-copy .lp-btn{padding:9px 12px;font-size:13.5px;flex:1 1 0;border-radius:12px}
+  .lp-stage-pill{display:none}
+  .lp-scroll-cue{bottom:106px;font-size:12px;padding:7px 14px;white-space:nowrap}
   .lp-mob-meter{
-    display:block;position:absolute;bottom:28px;left:16px;right:16px;z-index:25;
-    background:#fffffff0;border:3px solid var(--ink);border-radius:16px;
-    padding:10px 14px;box-shadow:4px 4px 0 var(--ink);
+    display:block;position:absolute;bottom:20px;left:16px;right:16px;z-index:25;
+    background:var(--surface);border:3px solid var(--border);border-radius:16px;
+    padding:10px 14px;box-shadow:4px 4px 0 var(--shadow);transition:opacity .22s;
+    pointer-events:none;
   }
-  .lp-wave-wrap{margin-top:-24px}
-  .lp-wave{height:40px}
   .lp-mob-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;font-size:14px;font-weight:700}
   .lp-mob-top strong{font-size:22px;color:var(--palm)}
-  .lp-mob-bar{height:10px;background:var(--sand);border:2px solid var(--ink);border-radius:99px;overflow:hidden}
+  .lp-night .lp-mob-top strong{color:#6EE7B7}
+  .lp-mob-bar{height:10px;background:var(--sand);border:2px solid var(--border);border-radius:99px;overflow:hidden}
   .lp-mob-bar i{display:block;height:100%;background:linear-gradient(90deg,#2E7D5B,#F4B63F)}
+  .lp-curtain-svg{height:150px}
 
-  .lp-sec{padding:64px 18px}
-  .lp-dec-tabs{grid-template-columns:repeat(2,1fr)}
-  .lp-dec-stage{grid-template-columns:1fr;padding:22px}
+  .lp-sec{padding:52px 16px 56px;scroll-margin-top:96px}
+  .lp-decisions{padding-top:44px}
+  .lp-dec-tabs{grid-template-columns:repeat(2,1fr);gap:10px}
+  .lp-dec-stage{grid-template-columns:1fr;padding:20px}
   .lp-flow,.lp-who,.lp-sandbox-strip{grid-template-columns:1fr}
+  .lp-who-col{padding:24px 20px}
+  .lp-who-head{gap:8px}
+  .lp-who-head h2{font-size:29px}
+  .lp-who-chip{font-size:12px;padding:4px 11px}
   .lp-fc-1,.lp-fc-2{display:none}
 }
 
 @media (prefers-reduced-motion:reduce){
   [data-reveal]{opacity:1;transform:none;transition:none}
-  .lp-scroll-arrow,.lp-dec-emblem-box,.lp-mini-spin,.lp-float-coin{animation:none}
+  .lp-scroll-arrow,.lp-dec-emblem-box,.lp-mini-spin,.lp-float-coin,.lp-drop{animation:none}
 }
 `;
