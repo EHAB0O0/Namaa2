@@ -1,169 +1,153 @@
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-
-/* ------------------------------------------------------------------
- * Namaa landing page
- * Signature moment: a hand-drawn SVG village that builds itself as the
- * visitor scrolls, tied to a savings counter (riyal saved -> building).
- * Everything else stays quiet.
- * ------------------------------------------------------------------ */
-
-const C = {
-  ink: '#13294B',
-  sky: '#CDEBF5',
-  palm: '#2E7D5B',
-  coin: '#F4B63F',
-  sand: '#F7E7C6',
-  white: '#FFFFFF',
-  roof: '#D9534F',
-};
+import LandingVillage3D, { LANDING_MILESTONES } from '../components/landing/LandingVillage3D';
 
 const clamp = (v: number, a = 0, b = 1) => Math.min(b, Math.max(a, v));
-const mix = (a: string, b: string, t: number) => {
-  const pa = a.match(/\w\w/g)!.map((h) => parseInt(h, 16));
-  const pb = b.match(/\w\w/g)!.map((h) => parseInt(h, 16));
-  return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join('');
-};
 
-/** Grow-in style for an SVG group that appears once scroll passes `t`. */
-function grow(p: number, t: number, span = 0.07): React.CSSProperties {
-  const s = clamp((p - t) / span);
-  return {
-    transform: `scale(${0.001 + s * 0.999})`,
-    opacity: s > 0 ? 1 : 0,
-    transformBox: 'fill-box',
-    transformOrigin: '50% 100%',
-  };
+interface DecisionTab {
+  id: string;
+  label: string;
+  building: string;
+  accent: string;
+  tint: string;
+  example: string;
+  resultTitle: string;
+  resultDesc: string;
+  reward: string;
+  progress: number;
+  icon: 'bank' | 'market' | 'windmill' | 'palm';
 }
 
-function House({ x, y, w = 70, wall = C.white, roof = C.roof }: { x: number; y: number; w?: number; wall?: string; roof?: string }) {
-  const h = w * 0.7;
-  return (
-    <g>
-      <rect x={x} y={y - h} width={w} height={h} fill={wall} stroke={C.ink} strokeWidth={3} rx={3} />
-      <path d={`M${x - 8} ${y - h} L${x + w / 2} ${y - h - w * 0.55} L${x + w + 8} ${y - h} Z`} fill={roof} stroke={C.ink} strokeWidth={3} strokeLinejoin="round" />
-      <rect x={x + w * 0.38} y={y - h * 0.55} width={w * 0.24} height={h * 0.55} fill={C.ink} rx={2} />
-      <rect x={x + w * 0.1} y={y - h * 0.75} width={w * 0.18} height={w * 0.16} fill={C.coin} stroke={C.ink} strokeWidth={2} />
-    </g>
-  );
-}
+const DECISIONS: DecisionTab[] = [
+  {
+    id: 'save',
+    label: 'الادخار',
+    building: 'القلعة والخزينة',
+    accent: '#F4B63F',
+    tint: '#FFF5DB',
+    example: 'سالم يدّخر ٥٠ ريال من مصروفه في حصالة "الدراجة الجديدة"',
+    resultTitle: 'ترتفع أبراج القلعة وتقترب الحصالة من هدفها',
+    resultDesc: 'كل مبلغ يضعه طفلك في الحصالة الذكية يُحسب تلقائياً ويطوّر بيوت القرية ويقوّي القلعة.',
+    reward: '+٥٠ نقطة ادخار',
+    progress: 78,
+    icon: 'bank',
+  },
+  {
+    id: 'invest',
+    label: 'الاستثمار',
+    building: 'السوق العائلي',
+    accent: '#D9534F',
+    tint: '#FDECEB',
+    example: 'خالد يساهم بـ ٨٠ ريال في مشروع العائلة بعائد ١٥٪',
+    resultTitle: 'يكبر السوق وتظهر البسطات والمظلات الملونة',
+    resultDesc: 'يتعلّم الطفل كيف تنمو الأموال عبر مشاريع عائلية حقيقية بإشراف ولي الأمر وعوائد واضحة.',
+    reward: '+١٥٪ عائد متوقع',
+    progress: 86,
+    icon: 'market',
+  },
+  {
+    id: 'tasks',
+    label: 'المهام',
+    building: 'طاحونة النشاط',
+    accent: '#13294B',
+    tint: '#E7F1FA',
+    example: 'إتمام مهمة "ترتيب الغرفة والمذاكرة" وإرسال الإثبات للأب',
+    resultTitle: 'تدور الطاحونة أسرع وتنزل المكافأة في الرصيد',
+    resultDesc: 'يربط الطفل بين الجهد والمسؤولية والمكافأة المالية أو النقاط التي يصرفها في متجر المكافآت.',
+    reward: '+٢٥ ريال مكافأة',
+    progress: 92,
+    icon: 'windmill',
+  },
+  {
+    id: 'donate',
+    label: 'التبرع',
+    building: 'النخيل والحقول',
+    accent: '#2E7D5B',
+    tint: '#E6F5ED',
+    example: 'التبرع بـ ٢٠ ريال لمبادرة سقيا الماء أو إفطار صائم',
+    resultTitle: 'تنبت النخيل وتزهر الورود في أنحاء القرية',
+    resultDesc: 'غرس قيمة العطاء منذ الصغر، حيث يتحوّل كل تبرع إلى حياة وخضرة ونقاط خير في دوري العائلة.',
+    reward: '+٤٠ نقطة عطاء',
+    progress: 70,
+    icon: 'palm',
+  },
+];
 
-function Palm({ x, y, s = 1 }: { x: number; y: number; s?: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${s})`}>
-      <path d="M0 0 C4 -40 -4 -80 4 -110" stroke="#8A5A2B" strokeWidth={8} fill="none" strokeLinecap="round" />
-      {[-60, -20, 20, 60, 100].map((a) => (
-        <path key={a} d="M4 -110 q30 -10 52 14" stroke={C.palm} strokeWidth={9} fill="none" strokeLinecap="round" transform={`rotate(${a} 4 -110)`} />
-      ))}
-    </g>
-  );
-}
-
-function Village({ p, narrow }: { p: number; narrow: boolean }) {
-  const skyTop = mix('F6C9B5', '8FD0EA', clamp(p * 1.6));
-  const skyBot = mix('FCE9D8', 'DFF3FA', clamp(p * 1.6));
-  const sunY = 470 - clamp(p * 1.4) * 330;
-  return (
-    <svg viewBox={narrow ? '250 200 700 440' : '0 0 1200 640'} preserveAspectRatio={narrow ? 'xMidYMax meet' : 'xMidYMax slice'} className="lp-scene" role="img" aria-label="قرية تكبر كلما زادت المدخرات">
-      <defs>
-        <linearGradient id="lpSky" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0" stopColor={skyTop} />
-          <stop offset="1" stopColor={skyBot} />
-        </linearGradient>
-      </defs>
-      <rect x="-2000" y="-2000" width="5200" height="2640" fill={skyTop} />
-      <rect width="1200" height="640" fill="url(#lpSky)" />
-      <circle cx={narrow ? 820 : 470} cy={sunY} r="58" fill={C.coin} stroke={C.ink} strokeWidth={3} />
-      <text x={narrow ? 820 : 470} y={sunY + 14} textAnchor="middle" fontSize="40" fontWeight="700" fill={C.ink} style={{ fontFamily: 'Lalezar' }}>﷼</text>
-
-      {/* hills */}
-      <path d="M0 470 Q200 380 420 450 T820 430 T1200 440 V640 H0 Z" fill="#9CCFAE" />
-      <path d="M0 520 Q300 460 600 510 T1200 500 V640 H0 Z" fill="#6DB58A" />
-
-      {/* castle (final reward) */}
-      <g style={grow(p, 0.82, 0.1)}>
-        <rect x="520" y="300" width="160" height="200" fill={C.sand} stroke={C.ink} strokeWidth={4} />
-        <rect x="490" y="250" width="56" height="250" fill={C.sand} stroke={C.ink} strokeWidth={4} />
-        <rect x="654" y="250" width="56" height="250" fill={C.sand} stroke={C.ink} strokeWidth={4} />
-        {[490, 506, 522, 654, 670, 686].map((x) => <rect key={x} x={x} y="236" width="10" height="16" fill={C.sand} stroke={C.ink} strokeWidth={3} />)}
-        <path d="M570 500 v-60 a30 30 0 0 1 60 0 v60 z" fill={C.ink} />
-        <line x1="600" y1="300" x2="600" y2="230" stroke={C.ink} strokeWidth={4} />
-        <path d="M600 232 l46 14 l-46 14 z" fill={C.palm} stroke={C.ink} strokeWidth={3} />
-      </g>
-
-      {/* wall */}
-      <g style={grow(p, 0.72)}>
-        <rect x="380" y="470" width="440" height="40" fill="#E9D3A3" stroke={C.ink} strokeWidth={3} />
-        {Array.from({ length: 11 }).map((_, i) => <rect key={i} x={384 + i * 40} y="456" width="20" height="16" fill="#E9D3A3" stroke={C.ink} strokeWidth={3} />)}
-      </g>
-
-      {/* windmill */}
-      <g style={grow(p, 0.52)}>
-        <path d="M1030 540 L1050 400 L1070 540 Z" fill={C.white} stroke={C.ink} strokeWidth={3} />
-        <g className="lp-blades" style={{ transformOrigin: '1050px 400px' }}>
-          {[0, 90, 180, 270].map((a) => <rect key={a} x="1046" y="330" width="8" height="70" fill={C.coin} stroke={C.ink} strokeWidth={2} transform={`rotate(${a} 1050 400)`} />)}
+function DecisionEmblem({ icon }: { icon: DecisionTab['icon'] }) {
+  if (icon === 'bank') {
+    return (
+      <svg viewBox="0 0 80 80" width="76" height="76" aria-hidden="true">
+        <rect x="14" y="42" width="52" height="26" rx="4" fill="#F5E2BD" stroke="#13294B" strokeWidth="3.5" />
+        <rect x="8" y="34" width="16" height="34" rx="3" fill="#F5E2BD" stroke="#13294B" strokeWidth="3.5" />
+        <rect x="56" y="34" width="16" height="34" rx="3" fill="#F5E2BD" stroke="#13294B" strokeWidth="3.5" />
+        <path d="M28 42 C28 24 52 24 52 42 Z" fill="#F4B63F" stroke="#13294B" strokeWidth="3.5" />
+        <path d="M34 68 V54 A6 6 0 0 1 46 54 V68 Z" fill="#13294B" />
+        <line x1="40" y1="24" x2="40" y2="11" stroke="#13294B" strokeWidth="3.5" strokeLinecap="round" />
+        <path d="M40 12 L56 17 L40 22 Z" fill="#2E7D5B" stroke="#13294B" strokeWidth="2.5" strokeLinejoin="round" />
+      </svg>
+    );
+  }
+  if (icon === 'market') {
+    return (
+      <svg viewBox="0 0 80 80" width="76" height="76" aria-hidden="true">
+        <rect x="14" y="36" width="52" height="32" rx="4" fill="#FFFBF2" stroke="#13294B" strokeWidth="3.5" />
+        <path d="M10 36 H70 L64 20 H16 Z" fill="#F4B63F" stroke="#13294B" strokeWidth="3.5" strokeLinejoin="round" />
+        <path d="M22 20 V36 M34 20 V36 M46 20 V36 M58 20 V36" stroke="#D9534F" strokeWidth="6" />
+        <rect x="24" y="48" width="32" height="20" rx="3" fill="#13294B" />
+        <circle cx="40" cy="12" r="6" fill="#F4B63F" stroke="#13294B" strokeWidth="3" />
+      </svg>
+    );
+  }
+  if (icon === 'windmill') {
+    return (
+      <svg viewBox="0 0 80 80" width="76" height="76" aria-hidden="true">
+        <path d="M26 68 L34 28 H46 L54 68 Z" fill="#FFFBF2" stroke="#13294B" strokeWidth="3.5" strokeLinejoin="round" />
+        <path d="M32 28 L40 14 L48 28 Z" fill="#13294B" />
+        <g className="lp-mini-spin" style={{ transformOrigin: '40px 34px' }}>
+          <rect x="37" y="10" width="6" height="48" rx="2" fill="#F4B63F" stroke="#13294B" strokeWidth="2.5" />
+          <rect x="16" y="31" width="48" height="6" rx="2" fill="#F4B63F" stroke="#13294B" strokeWidth="2.5" />
         </g>
-        <circle cx="1050" cy="400" r="7" fill={C.ink} />
-      </g>
-
-      {/* market */}
-      <g style={grow(p, 0.62)}>
-        <rect x="150" y="490" width="120" height="60" fill={C.white} stroke={C.ink} strokeWidth={3} />
-        <path d="M140 490 h140 l-10 -30 h-120 z" fill={C.coin} stroke={C.ink} strokeWidth={3} />
-        {[0, 1, 2, 3].map((i) => <path key={i} d={`M${150 + i * 35} 460 v30`} stroke={C.roof} strokeWidth={10} />)}
-      </g>
-
-      {/* houses */}
-      <g style={grow(p, 0.1)}><House x={300} y={560} /></g>
-      <g style={grow(p, 0.2)}><House x={820} y={565} w={80} roof={C.palm} /></g>
-      <g style={grow(p, 0.3)}><House x={60} y={580} w={64} roof={C.ink} wall={C.sand} /></g>
-      <g style={grow(p, 0.38)}><House x={930} y={590} w={60} /></g>
-      <g style={grow(p, 0.45)}><House x={420} y={600} w={58} roof={C.coin} /></g>
-
-      {/* palms */}
-      <g style={grow(p, 0.15)}><Palm x={250} y={570} /></g>
-      <g style={grow(p, 0.34)}><Palm x={760} y={580} s={0.9} /></g>
-      <g style={grow(p, 0.58)}><Palm x={1130} y={600} s={1.1} /></g>
-
-      {/* the seed: always there, the start of everything */}
-      <g transform="translate(600 610)">
-        <path d="M0 0 v-34" stroke={C.palm} strokeWidth={6} strokeLinecap="round" />
-        <path d="M0 -26 q-24 -4 -26 -26 q22 2 26 26" fill={C.palm} />
-        <path d="M0 -20 q22 -2 26 -22 q-22 0 -26 22" fill="#4FA77C" />
-      </g>
-      <rect y="610" width="1200" height="30" fill="#4C9A6E" />
+        <circle cx="40" cy="34" r="5" fill="#13294B" />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 80 80" width="76" height="76" aria-hidden="true">
+      <path d="M40 68 C42 52 38 40 41 28" stroke="#9A6338" strokeWidth="7" strokeLinecap="round" fill="none" />
+      <path d="M41 28 Q22 20 14 34" stroke="#2E7D5B" strokeWidth="7" strokeLinecap="round" fill="none" />
+      <path d="M41 28 Q60 20 68 34" stroke="#2E7D5B" strokeWidth="7" strokeLinecap="round" fill="none" />
+      <path d="M41 28 Q26 12 20 16" stroke="#4EB375" strokeWidth="6" strokeLinecap="round" fill="none" />
+      <path d="M41 28 Q56 12 62 16" stroke="#4EB375" strokeWidth="6" strokeLinecap="round" fill="none" />
+      <circle cx="36" cy="33" r="4" fill="#F4B63F" stroke="#13294B" strokeWidth="2" />
+      <circle cx="46" cy="33" r="4" fill="#F4B63F" stroke="#13294B" strokeWidth="2" />
     </svg>
   );
 }
 
-const MILESTONES = [
-  { at: 0, name: 'بذرة', riyal: 0 },
-  { at: 0.1, name: 'أول بيت', riyal: 50 },
-  { at: 0.45, name: 'حيّ صغير', riyal: 300 },
-  { at: 0.62, name: 'سوق وطاحونة', riyal: 600 },
-  { at: 0.82, name: 'القلعة', riyal: 1200 },
-];
-
 export default function LandingPage() {
   const navigate = useNavigate();
   const stageRef = useRef<HTMLDivElement>(null);
+  const progressRef = useRef(0);
   const [p, setP] = useState(0);
-  const [narrow, setNarrow] = useState(() => window.innerWidth < 860);
+  const [activeDecision, setActiveDecision] = useState<string>('save');
 
+  // Scroll tracking for 3D diorama
   useEffect(() => {
     let raf = 0;
+    const update = () => {
+      const el = stageRef.current;
+      if (!el) return;
+      const r = el.getBoundingClientRect();
+      const total = Math.max(1, el.offsetHeight - window.innerHeight);
+      const next = clamp(-r.top / total);
+      progressRef.current = next;
+      setP(next);
+    };
     const onScroll = () => {
       cancelAnimationFrame(raf);
-      raf = requestAnimationFrame(() => {
-        const el = stageRef.current;
-        if (!el) return;
-        const r = el.getBoundingClientRect();
-        const total = el.offsetHeight - window.innerHeight;
-        setP(clamp(-r.top / total));
-        setNarrow(window.innerWidth < 860);
-      });
+      raf = requestAnimationFrame(update);
     };
-    onScroll();
+    update();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
     return () => {
@@ -173,107 +157,318 @@ export default function LandingPage() {
     };
   }, []);
 
+  // Scroll-reveal observer for lively lower sections
+  useEffect(() => {
+    const items = Array.from(document.querySelectorAll<HTMLElement>('[data-reveal]'));
+    if (!('IntersectionObserver' in window)) {
+      items.forEach((el) => el.classList.add('is-in'));
+      return;
+    }
+    const io = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-in');
+            io.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.14, rootMargin: '0px 0px -40px 0px' },
+    );
+    items.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+
+  const currentMilestone =
+    [...LANDING_MILESTONES].reverse().find((m) => p >= m.at) ?? LANDING_MILESTONES[0];
   const riyal = Math.round(p * 1250);
-  const current = [...MILESTONES].reverse().find((m) => p >= m.at)!;
+  const heroCopyOpacity = 1 - clamp((p - 0.04) / 0.14);
+  const stageBadgeOpacity = clamp((p - 0.12) / 0.1);
+  const selectedDecision = DECISIONS.find((d) => d.id === activeDecision) ?? DECISIONS[0];
+
   const start = () => navigate('/login');
 
   return (
     <div className="lp" dir="rtl">
       <style>{CSS}</style>
 
+      {/* ---------- FLOATING STORYBOOK NAVBAR ---------- */}
       <header className="lp-nav">
         <a href="#top" className="lp-logo" aria-label="نماء">
-          <svg viewBox="0 0 32 32" width="30" height="30" aria-hidden="true">
-            <circle cx="16" cy="16" r="15" fill={C.coin} stroke={C.ink} strokeWidth="2" />
-            <path d="M16 24v-9" stroke={C.ink} strokeWidth="2.5" strokeLinecap="round" />
-            <path d="M16 17q-6 0-7-6q6 0 7 6M16 15q5-1 6-6q-5 0-6 6" fill={C.palm} />
+          <svg viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+            <circle cx="16" cy="16" r="14.5" fill="#F4B63F" stroke="#13294B" strokeWidth="2.5" />
+            <path d="M16 24v-9" stroke="#13294B" strokeWidth="2.6" strokeLinecap="round" />
+            <path d="M16 17q-6 0-7-6q6 0 7 6M16 15q5-1 6-6q-5 0-6 6" fill="#2E7D5B" />
           </svg>
           نماء
         </a>
         <nav className="lp-links">
+          <a href="#decisions">قرارات القرية</a>
           <a href="#how">كيف يعمل</a>
           <a href="#who">لمن نماء</a>
         </nav>
         <button className="lp-btn lp-btn-sm" onClick={start}>جرّب نماء</button>
       </header>
 
-      {/* ---------- HERO: the village builds as you scroll ---------- */}
+      {/* ---------- HERO: BLENDER 3D SCROLL-DRIVEN VILLAGE ---------- */}
       <section id="top" ref={stageRef} className="lp-stage">
-        <div className="lp-sticky" style={{ background: '#' + mix('F6C9B5', '8FD0EA', clamp(p * 1.6)).slice(1) }}>
-          <Village p={p} narrow={narrow} />
-          <div className="lp-hero-copy" style={{ opacity: 1 - clamp((p - 0.06) / 0.14), visibility: p > 0.2 ? 'hidden' : 'visible' }}>
-            <h1>كل ريال يوفّره طفلك<br />يبني شيئاً في قريته.</h1>
-            <p>نماء يحوّل المصروف والمهام والادخار إلى قرية يراها طفلك تكبر أمامه. مرّر للأسفل وشاهدها تُبنى.</p>
+        <div className="lp-sticky">
+          <LandingVillage3D progressRef={progressRef} />
+
+          {/* Initial Hero Copy — sits over open upper-right sky, glides out smoothly as you scroll */}
+          <div
+            className="lp-hero-copy"
+            style={{
+              opacity: heroCopyOpacity,
+              transform: `translateY(${-clamp((p - 0.04) / 0.14) * 32}px)`,
+              pointerEvents: heroCopyOpacity < 0.1 ? 'none' : 'auto',
+            }}
+          >
+            <h1>
+              كل ريال يوفّره طفلك
+              <br />
+              يبني قريته ثلاثية الأبعاد.
+            </h1>
+            <p>
+              من بذرة صغيرة تنبت مع شروق الشمس، إلى بيوت تتطوّر وسوق وطاحونة وقلعة كاملة. مرّر للأسفل وشاهد القرية تنمو أمامك.
+            </p>
             <div className="lp-cta-row">
               <button className="lp-btn" onClick={start}>ابدأ التجربة مجاناً</button>
+              <a href="#decisions" className="lp-btn lp-btn-ghost">اكتشف كيف تعمل</a>
             </div>
           </div>
 
-          <p className="lp-caption" style={{ opacity: clamp((p - 0.18) / 0.08) }} aria-hidden="true">{current.name}</p>
-          <div className="lp-meter" aria-live="polite">
-            <div className="lp-meter-top">
-              <span>المدخرات</span>
-              <strong>{riyal.toLocaleString('ar-SA')} ﷼</strong>
+          {/* Live Stage Story Pill (appears top-right once hero headline fades so the 3D scene breathes) */}
+          <div
+            className="lp-stage-pill"
+            style={{
+              opacity: stageBadgeOpacity,
+              transform: `translateY(${(1 - stageBadgeOpacity) * 14}px)`,
+            }}
+            aria-live="polite"
+          >
+            <span className="lp-stage-dot" />
+            <div>
+              <strong>{currentMilestone.name}</strong>
+              <small>{currentMilestone.caption}</small>
             </div>
-            <div className="lp-bar"><i style={{ width: `${p * 100}%` }} /></div>
-            <ol className="lp-steps">
-              {MILESTONES.map((m) => (
-                <li key={m.name} className={p >= m.at ? 'on' : ''} aria-current={m === current ? 'step' : undefined}>{m.name}</li>
-              ))}
-            </ol>
+          </div>
+
+          {/* Scroll cue at very top */}
+          <div
+            className="lp-scroll-cue"
+            style={{ opacity: 1 - clamp(p / 0.08) }}
+            aria-hidden="true"
+          >
+            <span>مرّر للأسفل لتنمو القرية</span>
+            <i className="lp-scroll-arrow">↓</i>
+          </div>
+
+          {/* Mobile-only compact savings strip (desktop uses the real 3D mountain billboard!) */}
+          <div className="lp-mob-meter" aria-live="polite">
+            <div className="lp-mob-top">
+              <span>{currentMilestone.name}</span>
+              <strong>{riyal.toLocaleString('ar-SA')} ريال</strong>
+            </div>
+            <div className="lp-mob-bar">
+              <i style={{ width: `${p * 100}%` }} />
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ---------- HOW IT WORKS (a real sequence) ---------- */}
-      <section id="how" className="lp-how">
-        <h2>ثلاث خطوات، كل أسبوع.</h2>
+      {/* ---------- STORYBOOK HILL WAVE TRANSITION ---------- */}
+      <div className="lp-wave-wrap" aria-hidden="true">
+        <svg viewBox="0 0 1440 110" preserveAspectRatio="none" className="lp-wave">
+          <path d="M0,45 C260,115 540,0 820,60 C1080,115 1290,28 1440,52 L1440,110 L0,110 Z" fill="#FBF9F2" />
+        </svg>
+      </div>
+
+      {/* ---------- SECTION 1: INTERACTIVE VILLAGE DECISIONS ---------- */}
+      <section id="decisions" className="lp-sec lp-decisions">
+        <div className="lp-sec-head" data-reveal>
+          <h2>كل قرار مالي يحرّك قريتك.</h2>
+          <p>اضغط على أي قرار وشاهد كيف يتعلّم طفلك أثر اختياراته اليومية بشكل فوري وملموس.</p>
+        </div>
+
+        <div className="lp-dec-tabs" role="tablist" aria-label="قرارات القرية" data-reveal>
+          {DECISIONS.map((d) => {
+            const active = d.id === activeDecision;
+            return (
+              <button
+                key={d.id}
+                role="tab"
+                aria-selected={active}
+                className={`lp-dec-tab ${active ? 'active' : ''}`}
+                style={active ? { background: d.accent, color: d.accent === '#13294B' || d.accent === '#2E7D5B' || d.accent === '#D9534F' ? '#FFFFFF' : '#13294B' } : undefined}
+                onClick={() => setActiveDecision(d.id)}
+              >
+                <span>{d.label}</span>
+                <small>{d.building}</small>
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          key={selectedDecision.id}
+          className="lp-dec-stage"
+          style={{ background: selectedDecision.tint }}
+          data-reveal
+        >
+          <div className="lp-dec-visual">
+            <div className="lp-dec-badge" style={{ background: selectedDecision.accent, color: selectedDecision.accent === '#F4B63F' ? '#13294B' : '#FFFFFF' }}>
+              {selectedDecision.reward}
+            </div>
+            <div className="lp-dec-emblem-box">
+              <DecisionEmblem icon={selectedDecision.icon} />
+            </div>
+            <div className="lp-dec-meter">
+              <div className="lp-dec-meter-head">
+                <span>تطوّر {selectedDecision.building}</span>
+                <strong>{selectedDecision.progress}٪</strong>
+              </div>
+              <div className="lp-dec-track">
+                <i style={{ width: `${selectedDecision.progress}%`, background: selectedDecision.accent }} />
+              </div>
+            </div>
+          </div>
+
+          <div className="lp-dec-copy">
+            <div className="lp-dec-scenario">
+              <span>مثال واقعي</span>
+              <p>{selectedDecision.example}</p>
+            </div>
+            <h3>{selectedDecision.resultTitle}</h3>
+            <p className="lp-dec-desc">{selectedDecision.resultDesc}</p>
+            <button className="lp-btn lp-btn-sm" onClick={start}>جرّبها داخل القرية</button>
+          </div>
+        </div>
+      </section>
+
+      {/* ---------- SECTION 2: HOW IT WORKS (ANIMATED 3-STEP WEEKLY LOOP) ---------- */}
+      <section id="how" className="lp-sec lp-how">
+        <div className="lp-sec-head" data-reveal>
+          <h2>ثلاث خطوات، كل أسبوع.</h2>
+          <p>روتين عائلي بسيط يبني عادة مالية حقيقية بدون ملل أو محاضرات.</p>
+        </div>
+
         <ol className="lp-flow">
-          <li>
-            <b>١</b>
-            <h3>ولي الأمر يضع المهام والمصروف</h3>
-            <p>ترتيب الغرفة، المذاكرة، مساعدة العائلة. لكل مهمة مكافأة نقدية أو نقاط.</p>
+          <li data-reveal style={{ transitionDelay: '0ms' }}>
+            <div className="lp-step-top">
+              <b>١</b>
+              <span className="lp-step-tag">دور ولي الأمر</span>
+            </div>
+            <h3>تضع المهام والمصروف</h3>
+            <p>ترتيب الغرفة، المذاكرة، أو مساعدة العائلة — تحدّد لكل مهمة مكافأة نقدية أو نقاط وموعد تسليم.</p>
           </li>
-          <li>
-            <b>٢</b>
-            <h3>الطفل ينجز ويقرّر</h3>
-            <p>يصرف، أو يدّخر في حصالة لهدف يحبه، أو يستثمر في مشروع العائلة، أو يتبرّع.</p>
+          <li data-reveal style={{ transitionDelay: '110ms' }}>
+            <div className="lp-step-top">
+              <b>٢</b>
+              <span className="lp-step-tag">دور الطفل</span>
+            </div>
+            <h3>ينجز ويقرّر بذكاء</h3>
+            <p>يوزّع رصيده بحرية بين الصرف اليومي، الحصالة الذكية، الاستثمار العائلي، أو مبادرات التبرع.</p>
           </li>
-          <li>
-            <b>٣</b>
-            <h3>القرية تكبر</h3>
-            <p>الادخار يرفع البنك، الاستثمار يكبّر السوق، والتبرع يزرع الحقول. القلعة لمن يصبر.</p>
+          <li data-reveal style={{ transitionDelay: '220ms' }}>
+            <div className="lp-step-top">
+              <b>٣</b>
+              <span className="lp-step-tag">الأثر المباشر</span>
+            </div>
+            <h3>القرية تنمو وتكبر</h3>
+            <p>مع كل قرار واعٍ تتحوّل البيوت والأبراج في القرية ثلاثية الأبعاد، ويتقدّم الطفل في دوري العائلة.</p>
           </li>
         </ol>
       </section>
 
-      {/* ---------- WHO ---------- */}
-      <section id="who" className="lp-who">
-        <div className="lp-who-col lp-kid">
-          <h2>للطفل</h2>
+      {/* ---------- SECTION 3: LIVELY SPLIT SHOWCASE (KID / PARENT) ---------- */}
+      <section id="who" className="lp-sec lp-who">
+        <div className="lp-who-col lp-kid" data-reveal style={{ transitionDelay: '0ms' }}>
+          <div className="lp-who-head">
+            <h2>للطفل</h2>
+            <span className="lp-who-chip">تجربة ممتعة</span>
+          </div>
           <ul>
-            <li>حصالات بأهداف حقيقية وموعد استحقاق</li>
-            <li>قرية خاصة به تتطوّر مع كل قرار مالي</li>
-            <li>دوري عائلي أسبوعي مع إخوته</li>
-            <li>متجر مكافآت يصرف فيه نقاطه</li>
+            <li>حصالات ذكية بأهداف حقيقية وموعد استحقاق</li>
+            <li>قرية ثلاثية الأبعاد تتطوّر مع كل قرار مالي</li>
+            <li>دوري عائلي أسبوعي وتحديات مع إخوته</li>
+            <li>متجر مكافآت يصرف فيه نقاط الإنجاز والعطاء</li>
           </ul>
+
+          {/* Animated mini storybook preview card */}
+          <div className="lp-mini-card">
+            <div className="lp-mini-row">
+              <strong>حصالة الدراجة الجديدة</strong>
+              <span className="lp-mini-val">٣٠٠ / ٤٠٠ ريال</span>
+            </div>
+            <div className="lp-mini-track">
+              <i style={{ width: '75%' }} />
+            </div>
+            <div className="lp-mini-podium">
+              <span className="lp-podium-1">١. سالم — ٩٢ نقطة</span>
+              <span className="lp-podium-2">٢. خالد — ٨٤ نقطة</span>
+            </div>
+          </div>
         </div>
-        <div className="lp-who-col lp-parent">
-          <h2>لولي الأمر</h2>
+
+        <div className="lp-who-col lp-parent" data-reveal style={{ transitionDelay: '120ms' }}>
+          <div className="lp-who-head">
+            <h2>لولي الأمر</h2>
+            <span className="lp-who-chip lp-chip-gold">إشراف كامل</span>
+          </div>
           <ul>
-            <li>تحويل المصروف ومتابعة كل عملية</li>
-            <li>مهام بمكافآت ومواعيد تسليم</li>
-            <li>مستشار ذكي يقترح مهاماً تناسب عمر طفلك</li>
-            <li>تقارير شهرية عن الادخار والصرف</li>
+            <li>تحويل المصروف ومتابعة كل عملية بلحظتها</li>
+            <li>إنشاء مهام ومشاريع استثمارية عائلية مخصّصة</li>
+            <li>مستشار ذكي يقترح مهاماً تناسب عمر كل طفل</li>
+            <li>تقارير شهرية واضحة للادخار والصرف والتبرع</li>
           </ul>
+
+          {/* Animated mini AI coach card */}
+          <div className="lp-mini-card lp-mini-coach">
+            <div className="lp-mini-row">
+              <strong>اقتراح المستشار الذكي</strong>
+              <span className="lp-mini-tag">لعمر ١٠ سنوات</span>
+            </div>
+            <p className="lp-coach-quote">
+              "جرّب تحدي ادخار ٢٠٪ من مصروف هذا الأسبوع مع مكافأة مضاعفة للقلعة."
+            </p>
+            <div className="lp-coach-bars">
+              <span>ادخار ٥٢٪</span>
+              <span>استثمار ٢٨٪</span>
+              <span>تبرع ٢٠٪</span>
+            </div>
+          </div>
         </div>
       </section>
 
-      {/* ---------- FINAL CTA ---------- */}
-      <section className="lp-final">
-        <h2>ابدأ القرية الأولى اليوم.</h2>
-        <p>جرّب نماء بحساب أب وابن تجريبيين، بدون تسجيل.</p>
-        <button className="lp-btn lp-btn-light" onClick={start}>ادخل التجربة</button>
+      {/* ---------- SECTION 4: SAFE SANDBOX HIGHLIGHTS ---------- */}
+      <section className="lp-sec lp-sandbox-strip" data-reveal>
+        <div className="lp-sand-item">
+          <strong>بدون تسجيل حساب</strong>
+          <p>ادخل فوراً بحساب ولي أمر أو ابن تجريبي واستكشف كل الصفحات.</p>
+        </div>
+        <div className="lp-sand-item">
+          <strong>بيئة معزولة لك وحدك</strong>
+          <p>تعديلاتك محفوظة على متصفحك فقط ولا تتعارض مع أي زائر آخر.</p>
+        </div>
+        <div className="lp-sand-item">
+          <strong>إعادة ضبط بضغطة واحدة</strong>
+          <p>جرّب المهام والدوري والتحويلات بحرية وأعِد البيانات الأصلية متى شئت.</p>
+        </div>
+      </section>
+
+      {/* ---------- SECTION 5: VIBRANT FINAL CTA ---------- */}
+      <section className="lp-sec lp-final-wrap" data-reveal>
+        <div className="lp-final">
+          <div className="lp-float-coin lp-fc-1" aria-hidden="true">﷼</div>
+          <div className="lp-float-coin lp-fc-2" aria-hidden="true">★</div>
+          <h2>ابدأ القرية الأولى اليوم.</h2>
+          <p>جرّب نماء الآن بحساب أب وابن تجريبيين، وشاهد الفرق في دقائق.</p>
+          <div className="lp-final-actions">
+            <button className="lp-btn lp-btn-light" onClick={start}>ادخل التجربة الآن</button>
+            <a href="#top" className="lp-btn lp-btn-outline">شاهد بناء القرية من جديد ↑</a>
+          </div>
+        </div>
       </section>
 
       <footer className="lp-foot">
@@ -284,96 +479,311 @@ export default function LandingPage() {
 }
 
 const CSS = `
-.lp{--ink:${C.ink};--sky:${C.sky};--palm:${C.palm};--coin:${C.coin};--sand:${C.sand};
-  background:#FBFDFC;color:var(--ink);min-height:100vh;overflow-x:clip}
+.lp{
+  --ink:#13294B;
+  --sky:#CDEBF5;
+  --palm:#2E7D5B;
+  --coin:#F4B63F;
+  --sand:#F7E7C6;
+  --coral:#D9534F;
+  --cream:#FBF9F2;
+  background:var(--cream);
+  color:var(--ink);
+  min-height:100vh;
+  overflow-x:clip;
+}
 .lp, .lp *{font-family:'IBM Plex Sans Arabic',system-ui,sans-serif !important}
-.lp h1,.lp h2,.lp h3,.lp .lp-logo,.lp b,.lp .lp-meter strong{font-family:'Lalezar','IBM Plex Sans Arabic',sans-serif !important;font-weight:400;letter-spacing:0}
+.lp h1,.lp h2,.lp h3,.lp .lp-logo,.lp b,.lp .lp-stage-pill strong,.lp .lp-mob-top strong,.lp .lp-dec-meter-head strong{
+  font-family:'Lalezar','IBM Plex Sans Arabic',sans-serif !important;
+  font-weight:400;
+  letter-spacing:0;
+}
 
-.lp-nav{position:fixed;inset:16px 16px auto 16px;z-index:50;display:flex;align-items:center;gap:24px;
-  padding:10px 12px 10px 20px;background:#ffffffe6;border:3px solid var(--ink);border-radius:18px;
-  box-shadow:4px 4px 0 var(--ink);max-width:1100px;margin:0 auto}
-.lp-logo{display:flex;align-items:center;gap:8px;font-size:28px;color:var(--ink);text-decoration:none;line-height:1}
-.lp-links{display:flex;gap:20px;margin-inline-start:auto}
-.lp-links a{color:var(--ink);text-decoration:none;font-weight:600;font-size:16px}
-.lp-links a:hover{text-decoration:underline;text-underline-offset:6px}
+/* Navbar */
+.lp-nav{
+  position:fixed;inset:16px 16px auto 16px;z-index:60;
+  display:flex;align-items:center;gap:24px;
+  padding:10px 14px 10px 20px;
+  background:#ffffffeb;backdrop-filter:blur(10px);
+  border:3px solid var(--ink);border-radius:18px;
+  box-shadow:4px 4px 0 var(--ink);
+  max-width:1120px;margin:0 auto;
+}
+.lp-logo{display:flex;align-items:center;gap:9px;font-size:28px;color:var(--ink);text-decoration:none;line-height:1}
+.lp-links{display:flex;gap:22px;margin-inline-start:auto}
+.lp-links a{color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;transition:color .15s}
+.lp-links a:hover{color:var(--palm);text-decoration:underline;text-underline-offset:6px}
 
-.lp-btn{background:var(--coin);color:var(--ink);border:3px solid var(--ink);border-radius:14px;
-  padding:14px 26px;font-size:18px;font-weight:700;cursor:pointer;box-shadow:4px 4px 0 var(--ink);
-  transition:transform .12s, box-shadow .12s}
+/* Storybook Buttons */
+.lp-btn{
+  background:var(--coin);color:var(--ink);
+  border:3px solid var(--ink);border-radius:14px;
+  padding:13px 26px;font-size:17px;font-weight:700;cursor:pointer;
+  box-shadow:4px 4px 0 var(--ink);text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:8px;
+  transition:transform .14s cubic-bezier(.3,1.5,.5,1), box-shadow .14s;
+}
 .lp-btn:hover{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
 .lp-btn:active{transform:translate(2px,2px);box-shadow:1px 1px 0 var(--ink)}
 .lp-btn:focus-visible,.lp a:focus-visible{outline:3px solid var(--palm);outline-offset:3px}
-.lp-btn-sm{padding:8px 16px;font-size:15px;box-shadow:3px 3px 0 var(--ink)}
-.lp-btn-light{background:#fff}
+.lp-btn-sm{padding:8px 18px;font-size:15px;box-shadow:3px 3px 0 var(--ink)}
+.lp-btn-ghost{background:#ffffffea;color:var(--ink)}
+.lp-btn-light{background:#fff;color:var(--ink)}
+.lp-btn-outline{background:transparent;color:#fff;border-color:#fff;box-shadow:4px 4px 0 rgba(19,41,75,.35)}
+.lp-btn-outline:hover{background:rgba(255,255,255,.12);box-shadow:6px 6px 0 rgba(19,41,75,.45)}
 
-.lp-stage{height:420vh;position:relative}
-.lp-sticky{position:sticky;top:0;height:100vh;overflow:hidden}
-.lp-scene{position:absolute;inset:0;width:100%;height:100%;display:block}
-.lp-scene g{transition:transform .35s cubic-bezier(.3,1.5,.5,1),opacity .2s}
-.lp-blades{animation:lpSpin 6s linear infinite}
-@keyframes lpSpin{to{transform:rotate(360deg)}}
+/* 3D Scroll Hero Stage */
+.lp-stage{height:440vh;position:relative}
+.lp-sticky{position:sticky;top:0;height:100vh;overflow:hidden;background:#647EA8}
+.lp-canvas-wrap{position:absolute;inset:0;width:100%;height:100%}
 
-.lp-hero-copy{position:absolute;top:120px;right:max(24px,calc(50% - 550px));max-width:520px}
-.lp-hero-copy h1{font-size:clamp(40px,6vw,76px);line-height:1.15;margin:0 0 18px;color:var(--ink)}
-.lp-hero-copy p{font-size:clamp(17px,1.5vw,20px);line-height:1.8;max-width:42ch;margin:0 0 24px;font-weight:500}
-
-.lp-caption{position:absolute;top:120px;right:max(24px,calc(50% - 550px));margin:0;font-family:'Lalezar',sans-serif !important;font-size:clamp(40px,6vw,76px);line-height:1.1;color:var(--ink);pointer-events:none}
-.lp-meter{position:absolute;left:max(24px,calc(50% - 550px));top:120px;width:260px;background:#fff;
-  border:3px solid var(--ink);border-radius:18px;padding:16px;box-shadow:4px 4px 0 var(--ink)}
-.lp-meter-top{display:flex;justify-content:space-between;align-items:baseline;font-weight:600}
-.lp-meter strong{font-size:30px;color:var(--palm)}
-.lp-bar{height:12px;border:2px solid var(--ink);border-radius:99px;margin:10px 0 12px;overflow:hidden;background:var(--sand)}
-.lp-bar i{display:block;height:100%;background:var(--coin)}
-.lp-steps{list-style:none;margin:0;padding:0;display:grid;gap:6px}
-.lp-steps li{font-size:15px;font-weight:600;opacity:.4;padding-inline-start:22px;position:relative}
-.lp-steps li::before{content:'';position:absolute;right:0;top:6px;width:12px;height:12px;border-radius:50%;border:2px solid var(--ink);background:#fff}
-.lp-steps li.on{opacity:1}
-.lp-steps li.on::before{background:var(--palm)}
-
-.lp-how,.lp-who,.lp-final{max-width:1100px;margin:0 auto;padding:110px 24px}
-.lp h2{font-size:clamp(34px,4.4vw,56px);line-height:1.2;margin:0 0 40px}
-.lp-flow{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,1fr);gap:0;border-top:3px solid var(--ink)}
-.lp-flow li{padding:28px 0 0 28px}
-.lp-flow li+li{border-inline-start:3px dashed #13294B55;padding-inline-start:28px}
-.lp-flow b{display:inline-grid;place-items:center;width:52px;height:52px;border-radius:50%;background:var(--coin);border:3px solid var(--ink);font-size:28px;line-height:1}
-.lp-flow h3{font-size:26px;margin:18px 0 8px;line-height:1.3}
-.lp-flow p{font-size:17px;line-height:1.8;margin:0;max-width:34ch}
-
-.lp-who{display:grid;grid-template-columns:1.1fr .9fr;gap:28px;padding-top:0}
-.lp-who-col{border:3px solid var(--ink);border-radius:24px;padding:36px}
-.lp-kid{background:var(--sky);box-shadow:8px 8px 0 var(--ink)}
-.lp-parent{background:#fff}
-.lp-who-col h2{margin-bottom:20px}
-.lp-who-col ul{margin:0;padding:0;list-style:none;display:grid;gap:14px}
-.lp-who-col li{font-size:18px;font-weight:500;line-height:1.6;padding-inline-start:30px;position:relative}
-.lp-who-col li::before{content:'';position:absolute;right:0;top:9px;width:14px;height:14px;border-radius:50%;background:var(--coin);border:2px solid var(--ink)}
-
-.lp-final{text-align:center;background:var(--palm);color:#fff;border-radius:32px;margin-bottom:40px;padding:90px 24px}
-.lp-final h2{margin-bottom:12px;color:#fff}
-.lp-final p{font-size:19px;margin:0 0 28px}
-
-.lp-foot{text-align:center;padding:28px;font-size:14px;opacity:.7}
-
-@media (max-width:860px){
-  .lp-links{display:none}
-  .lp-nav{gap:12px;margin-inline-start:auto}
-  .lp-hero-copy{top:96px;right:20px;left:20px;max-width:none}
-  .lp-hero-copy p{display:none}
-  .lp-caption{top:96px;right:20px}
-  .lp-sticky{}
-  .lp-scene{height:calc(100% - 130px)}
-  .lp-meter{top:auto;bottom:20px;left:20px;right:20px;width:auto;padding:12px}
-  .lp-steps{grid-auto-flow:column;gap:4px}
-  .lp-steps li{font-size:11px;padding-inline-start:0;padding-top:16px;text-align:center}
-  .lp-steps li::before{right:50%;transform:translateX(50%);top:0}
-  .lp-flow{grid-template-columns:1fr}
-  .lp-flow li,.lp-flow li+li{border:0;padding:28px 0 0}
-  .lp-who{grid-template-columns:1fr}
-  .lp-how,.lp-who,.lp-final{padding-top:72px;padding-bottom:72px}
-  .lp-final{margin-inline:16px}
+.lp-hero-copy{
+  position:absolute;top:106px;right:max(24px,calc(50% - 560px));
+  max-width:500px;z-index:20;
+  background:rgba(255,253,247,.84);backdrop-filter:blur(10px);
+  border:3px solid var(--ink);border-radius:24px;
+  padding:24px 26px;box-shadow:6px 6px 0 var(--ink);
+  transition:opacity .2s ease-out;
 }
+.lp-hero-copy h1{font-size:clamp(34px,4.2vw,54px);line-height:1.18;margin:0 0 12px;color:var(--ink)}
+.lp-hero-copy p{font-size:clamp(15px,1.25vw,17px);line-height:1.75;margin:0 0 20px;font-weight:500;color:#223a5e}
+.lp-cta-row{display:flex;flex-wrap:wrap;gap:12px}
+
+.lp-stage-pill{
+  position:absolute;top:98px;right:max(24px,calc(50% - 560px));z-index:20;
+  display:flex;align-items:center;gap:12px;
+  background:#ffffffeb;backdrop-filter:blur(10px);
+  border:3px solid var(--ink);border-radius:18px;
+  padding:10px 18px;box-shadow:4px 4px 0 var(--ink);
+  pointer-events:none;transition:opacity .25s, transform .25s;
+}
+.lp-stage-dot{
+  width:14px;height:14px;border-radius:50%;background:var(--palm);
+  border:2.5px solid var(--ink);flex-shrink:0;
+  box-shadow:0 0 0 4px rgba(46,125,91,.22);
+}
+.lp-stage-pill strong{display:block;font-size:24px;line-height:1.1;color:var(--ink)}
+.lp-stage-pill small{display:block;font-size:13px;font-weight:600;color:#2c4d6e}
+
+.lp-scroll-cue{
+  position:absolute;bottom:24px;left:50%;transform:translateX(-50%);z-index:20;
+  display:flex;align-items:center;gap:10px;
+  background:#13294Be6;color:#FFFDF7;
+  padding:10px 20px;border-radius:99px;border:2.5px solid #F4B63F;
+  font-size:14px;font-weight:700;pointer-events:none;
+  box-shadow:0 8px 24px rgba(19,41,75,.28);
+  transition:opacity .25s;
+}
+.lp-scroll-arrow{
+  font-style:normal;color:#F4B63F;font-size:18px;
+  animation:lpBounce 1.4s ease-in-out infinite;
+}
+@keyframes lpBounce{0%,100%{transform:translateY(0)}50%{transform:translateY(4px)}}
+
+.lp-mob-meter{display:none}
+
+/* Wave Transition */
+.lp-wave-wrap{position:relative;margin-top:-72px;z-index:15;line-height:0;pointer-events:none}
+.lp-wave{width:100%;height:74px;display:block}
+
+/* Shared Section Layout + Scroll Reveal Motion */
+.lp-sec{max-width:1120px;margin:0 auto;padding:88px 24px;scroll-margin-top:96px}
+.lp-sec-head{margin-bottom:40px}
+.lp h2{font-size:clamp(34px,4.2vw,54px);line-height:1.18;margin:0 0 12px;color:var(--ink)}
+.lp-sec-head p{font-size:18px;line-height:1.75;color:#304b6d;margin:0;max-width:56ch;font-weight:500}
+
+[data-reveal]{
+  opacity:0;
+  transform:translateY(28px) scale(.985);
+  transition:opacity .65s cubic-bezier(.22,1,.36,1), transform .65s cubic-bezier(.22,1,.36,1);
+}
+[data-reveal].is-in{opacity:1;transform:translateY(0) scale(1)}
+
+/* Section 1: Interactive Decision Explorer */
+.lp-dec-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:24px}
+.lp-dec-tab{
+  background:#fff;color:var(--ink);border:3px solid var(--ink);border-radius:18px;
+  padding:16px 14px;text-align:right;cursor:pointer;
+  box-shadow:4px 4px 0 var(--ink);
+  transition:transform .16s cubic-bezier(.3,1.5,.5,1), box-shadow .16s, background .2s;
+}
+.lp-dec-tab:hover{transform:translate(-2px,-3px);box-shadow:6px 6px 0 var(--ink)}
+.lp-dec-tab span{display:block;font-size:20px;font-weight:700;margin-bottom:2px}
+.lp-dec-tab small{display:block;font-size:13px;opacity:.8;font-weight:600}
+.lp-dec-tab.active{transform:translate(-2px,-2px);box-shadow:6px 6px 0 var(--ink)}
+
+.lp-dec-stage{
+  display:grid;grid-template-columns:.92fr 1.08fr;gap:32px;align-items:center;
+  border:3px solid var(--ink);border-radius:28px;padding:34px;
+  box-shadow:8px 8px 0 var(--ink);
+  animation:lpStagePop .38s cubic-bezier(.22,1,.36,1);
+}
+@keyframes lpStagePop{from{opacity:.4;transform:translateY(10px) scale(.99)}to{opacity:1;transform:none}}
+
+.lp-dec-visual{
+  background:#fff;border:3px solid var(--ink);border-radius:22px;padding:24px;
+  box-shadow:5px 5px 0 var(--ink);display:grid;gap:18px;justify-items:center;
+}
+.lp-dec-badge{
+  padding:6px 16px;border-radius:99px;border:2.5px solid var(--ink);
+  font-weight:700;font-size:14px;box-shadow:2px 2px 0 var(--ink);
+}
+.lp-dec-emblem-box{
+  width:116px;height:116px;border-radius:26px;background:var(--cream);
+  border:3px solid var(--ink);display:grid;place-items:center;
+  animation:lpBob 3.4s ease-in-out infinite;
+}
+@keyframes lpBob{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+.lp-mini-spin{animation:lpSpinSlow 7s linear infinite}
+@keyframes lpSpinSlow{to{transform:rotate(360deg)}}
+
+.lp-dec-meter{width:100%}
+.lp-dec-meter-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;font-size:14px;font-weight:700}
+.lp-dec-meter-head strong{font-size:24px;color:var(--palm)}
+.lp-dec-track{height:16px;background:var(--sand);border:2.5px solid var(--ink);border-radius:99px;overflow:hidden}
+.lp-dec-track i{display:block;height:100%;border-radius:99px;transition:width .55s cubic-bezier(.22,1,.36,1)}
+
+.lp-dec-scenario{
+  background:#fff;border:2.5px dashed var(--ink);border-radius:16px;padding:12px 16px;margin-bottom:18px;
+}
+.lp-dec-scenario span{
+  display:inline-block;background:var(--coin);color:var(--ink);font-size:12px;font-weight:700;
+  padding:2px 10px;border-radius:99px;border:2px solid var(--ink);margin-bottom:6px;
+}
+.lp-dec-scenario p{margin:0;font-size:15px;font-weight:600;color:var(--ink)}
+.lp-dec-copy h3{font-size:clamp(26px,2.8vw,34px);line-height:1.25;margin:0 0 10px}
+.lp-dec-desc{font-size:17px;line-height:1.8;margin:0 0 22px;color:#294162;font-weight:500}
+
+/* Section 2: 3-Step Flow */
+.lp-how{padding-top:44px}
+.lp-flow{
+  list-style:none;padding:0;margin:0;
+  display:grid;grid-template-columns:repeat(3,1fr);gap:22px;
+}
+.lp-flow li{
+  background:#fff;border:3px solid var(--ink);border-radius:24px;padding:28px;
+  box-shadow:6px 6px 0 var(--ink);position:relative;
+  transition:transform .2s cubic-bezier(.3,1.5,.5,1), box-shadow .2s, opacity .65s, transform .65s;
+}
+.lp-flow li:hover{transform:translate(-3px,-5px) !important;box-shadow:9px 9px 0 var(--ink)}
+.lp-step-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:18px}
+.lp-flow b{
+  display:inline-grid;place-items:center;width:54px;height:54px;border-radius:50%;
+  background:var(--coin);border:3px solid var(--ink);font-size:28px;line-height:1;
+  box-shadow:3px 3px 0 var(--ink);
+}
+.lp-step-tag{
+  background:var(--sky);color:var(--ink);border:2px solid var(--ink);
+  border-radius:99px;padding:4px 12px;font-size:12px;font-weight:700;
+}
+.lp-flow h3{font-size:27px;margin:0 0 10px;line-height:1.25}
+.lp-flow p{font-size:16px;line-height:1.8;margin:0;color:#304b6d;font-weight:500}
+
+/* Section 3: Who Showcase with Mini Interactive Widgets */
+.lp-who{display:grid;grid-template-columns:1fr 1fr;gap:28px;padding-top:32px}
+.lp-who-col{
+  border:3px solid var(--ink);border-radius:28px;padding:34px;
+  box-shadow:8px 8px 0 var(--ink);display:flex;flex-direction:column;
+}
+.lp-kid{background:var(--sky)}
+.lp-parent{background:#FFF6E0}
+.lp-who-head{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.lp-who-head h2{margin:0}
+.lp-who-chip{
+  background:#fff;border:2.5px solid var(--ink);border-radius:99px;
+  padding:5px 14px;font-size:13px;font-weight:700;box-shadow:2px 2px 0 var(--ink);
+}
+.lp-chip-gold{background:var(--coin)}
+.lp-who-col ul{margin:0 0 24px;padding:0;list-style:none;display:grid;gap:13px}
+.lp-who-col li{font-size:17px;font-weight:600;line-height:1.6;padding-inline-start:28px;position:relative}
+.lp-who-col li::before{
+  content:'';position:absolute;right:0;top:8px;width:14px;height:14px;
+  border-radius:50%;background:var(--coin);border:2.5px solid var(--ink);
+}
+
+.lp-mini-card{
+  margin-top:auto;background:#fff;border:3px solid var(--ink);border-radius:20px;
+  padding:18px 20px;box-shadow:4px 4px 0 var(--ink);
+}
+.lp-mini-row{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:15px}
+.lp-mini-val{color:var(--palm);font-weight:700;font-size:14px}
+.lp-mini-tag{background:var(--sky);border:2px solid var(--ink);border-radius:99px;padding:2px 10px;font-size:12px;font-weight:700}
+.lp-mini-track{height:14px;background:var(--sand);border:2px solid var(--ink);border-radius:99px;overflow:hidden;margin-bottom:12px}
+.lp-mini-track i{display:block;height:100%;background:linear-gradient(90deg,#2E7D5B,#F4B63F);border-radius:99px}
+.lp-mini-podium{display:flex;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:700}
+.lp-podium-1{background:#FFF3CC;border:2px solid var(--ink);border-radius:10px;padding:4px 10px}
+.lp-podium-2{background:#F1F5F9;border:2px solid var(--ink);border-radius:10px;padding:4px 10px}
+.lp-coach-quote{margin:0 0 12px;font-size:14px;line-height:1.7;color:#274060;font-weight:600}
+.lp-coach-bars{display:flex;gap:8px;flex-wrap:wrap;font-size:12px;font-weight:700}
+.lp-coach-bars span{background:#E6F5ED;border:2px solid var(--ink);border-radius:99px;padding:3px 10px}
+
+/* Section 4: Safe Sandbox Strip */
+.lp-sandbox-strip{
+  padding-top:20px;padding-bottom:24px;
+  display:grid;grid-template-columns:repeat(3,1fr);gap:18px;
+}
+.lp-sand-item{
+  background:#fff;border:3px solid var(--ink);border-radius:20px;padding:20px 22px;
+  box-shadow:5px 5px 0 var(--ink);
+}
+.lp-sand-item strong{display:block;font-size:18px;margin-bottom:6px;color:var(--ink)}
+.lp-sand-item p{margin:0;font-size:15px;line-height:1.7;color:#355174;font-weight:500}
+
+/* Section 5: Final CTA */
+.lp-final-wrap{padding-top:36px;padding-bottom:60px}
+.lp-final{
+  position:relative;overflow:hidden;text-align:center;
+  background:var(--palm);color:#fff;
+  border:3px solid var(--ink);border-radius:32px;
+  padding:74px 28px;box-shadow:9px 9px 0 var(--ink);
+}
+.lp-final h2{color:#fff;margin-bottom:10px}
+.lp-final p{font-size:19px;margin:0 0 28px;opacity:.95;font-weight:500}
+.lp-final-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:14px}
+
+.lp-float-coin{
+  position:absolute;width:62px;height:62px;border-radius:50%;
+  background:var(--coin);color:var(--ink);border:3px solid var(--ink);
+  display:grid;place-items:center;font-size:28px;font-weight:700;
+  box-shadow:4px 4px 0 var(--ink);pointer-events:none;
+  animation:lpBob 3.6s ease-in-out infinite;
+}
+.lp-fc-1{top:26px;right:40px}
+.lp-fc-2{bottom:26px;left:44px;animation-delay:1.2s}
+
+.lp-foot{text-align:center;padding:24px 20px 36px;font-size:14px;font-weight:600;color:#415c7e}
+
+/* Mobile Responsive */
+@media (max-width:900px){
+  .lp-links{display:none}
+  .lp-nav{gap:12px}
+  .lp-hero-copy{
+    top:88px;right:16px;left:16px;max-width:none;padding:18px 20px;
+  }
+  .lp-hero-copy p{font-size:14px;margin-bottom:14px}
+  .lp-stage-pill{top:88px;right:16px;padding:8px 14px}
+  .lp-stage-pill strong{font-size:20px}
+  .lp-scroll-cue{bottom:108px;font-size:13px;padding:8px 16px}
+  .lp-mob-meter{
+    display:block;position:absolute;bottom:28px;left:16px;right:16px;z-index:25;
+    background:#fffffff0;border:3px solid var(--ink);border-radius:16px;
+    padding:10px 14px;box-shadow:4px 4px 0 var(--ink);
+  }
+  .lp-wave-wrap{margin-top:-24px}
+  .lp-wave{height:40px}
+  .lp-mob-top{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px;font-size:14px;font-weight:700}
+  .lp-mob-top strong{font-size:22px;color:var(--palm)}
+  .lp-mob-bar{height:10px;background:var(--sand);border:2px solid var(--ink);border-radius:99px;overflow:hidden}
+  .lp-mob-bar i{display:block;height:100%;background:linear-gradient(90deg,#2E7D5B,#F4B63F)}
+
+  .lp-sec{padding:64px 18px}
+  .lp-dec-tabs{grid-template-columns:repeat(2,1fr)}
+  .lp-dec-stage{grid-template-columns:1fr;padding:22px}
+  .lp-flow,.lp-who,.lp-sandbox-strip{grid-template-columns:1fr}
+  .lp-fc-1,.lp-fc-2{display:none}
+}
+
 @media (prefers-reduced-motion:reduce){
-  .lp-scene g{transition:none}
-  .lp-blades{animation:none}
+  [data-reveal]{opacity:1;transform:none;transition:none}
+  .lp-scroll-arrow,.lp-dec-emblem-box,.lp-mini-spin,.lp-float-coin{animation:none}
 }
 `;
